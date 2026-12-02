@@ -73,7 +73,7 @@ jobs:
         with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run test
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with: { go-version-file: services/ranking-service/go.mod }
       - run: go vet ./... && go test ./... -race -coverprofile=coverage.out
         working-directory: services/ranking-service
