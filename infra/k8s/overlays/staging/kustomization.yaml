@@ -1,0 +1,17 @@
+# Staging. The pipeline runs `kustomize edit set image ...` to inject the real image tag (the git SHA).
+# The Secret `cuesync-secrets` must already exist in the cluster (see docs/05-cicd.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cuesync
+resources:
+  - ../../base
+images:
+  - name: sync-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/sync-service
+    newTag: latest
+  - name: ranking-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/ranking-service
+    newTag: latest
+  - name: tournament-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/tournament-service
+    newTag: latest

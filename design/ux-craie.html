@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CueSync — proposition Craie</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --sol: #e6e7e4;
+        --texte: #141414;
+        --accent: #5f5e45;
+        --carte: #f4f5f2;
+        --muted: color-mix(in srgb, #141414 68%, #e6e7e4);
+        --ligne: color-mix(in srgb, #141414 16%, #e6e7e4);
+        --page: #d4d5d1;
+        --font: "IBM Plex Sans", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        background: var(--page);
+        color: var(--texte);
+        font: 400 16px/1.45 var(--font);
+        font-feature-settings: "kern" 1, "calt" 1;
+      }
+      button, input, a { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      a { text-underline-offset: 3px; }
+
+      .page {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+      }
+
+      .spec { max-width: 760px; }
+      .kicker {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+      }
+      p { margin: 0 0 12px; }
+      .spec ul { margin: 0; padding-left: 20px; }
+      .spec li { margin: 0 0 8px; }
+      .spec li:last-child { margin-bottom: 0; }
+
+      table.scale {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 0;
+        font-variant-numeric: tabular-nums;
+      }
+      table.scale th,
+      table.scale td {
+        text-align: left;
+        padding: 8px 16px 8px 0;
+        border-bottom: 1px solid color-mix(in srgb, #141414 18%, #d4d5d1);
+        vertical-align: baseline;
+        font-weight: 400;
+      }
+      table.scale th {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .swatches { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+      .swatch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .swatch i {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        display: block;
+        border: 1px solid color-mix(in srgb, #141414 18%, #d4d5d1);
+      }
+
+      .stage {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin-top: 32px;
+      }
+      figure { margin: 0; width: 390px; }
+      figcaption {
+        margin: 0 0 8px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      figcaption span {
+        display: block;
+        margin-top: 2px;
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      .frame {
+        width: 390px;
+        background: var(--sol);
+        color: var(--texte);
+        border-radius: 28px;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, #141414 14%, #d4d5d1);
+        display: flex;
+        flex-direction: column;
+      }
+      .screen { padding: 16px 16px 8px; }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+      }
+      .brand { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+      .quiet {
+        min-height: 48px;
+        padding: 0 8px;
+        background: none;
+        border: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .title {
+        margin: 8px 0 16px;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+      }
+      .muted { color: var(--muted); }
+      .tnum { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
+      .accent { color: var(--accent); }
+
+      .halls { display: flex; flex-direction: column; gap: 8px; }
+      .hall {
+        background: var(--carte);
+        border-radius: 8px;
+        padding: 16px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+      }
+      .name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+      .dist { font-size: 16px; font-weight: 500; }
+      .meta { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px 16px;
+        margin-top: 16px;
+        align-items: end;
+      }
+      .facts b { font-size: 16px; font-weight: 500; }
+      .price {
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+      .price.sub {
+        font-size: 20px;
+        font-weight: 500;
+        text-align: right;
+        color: var(--texte);
+      }
+      .price small {
+        display: block;
+        margin-top: 4px;
+        font-size: 14px;
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--muted);
+      }
+      .facts .meta { margin: 0 0 4px; }
+      .split { height: 1px; background: var(--ligne); margin: 16px 0; border: 0; }
+      .table-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        min-height: 32px;
+        font-size: 16px;
+      }
+      .table-line + .table-line { margin-top: 4px; }
+      .table-line .who { font-weight: 500; }
+      .status { font-size: 14px; text-align: right; }
+      .ext {
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+        margin-top: 8px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .primary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 56px;
+        margin-top: 8px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--carte);
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .secondary {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 48px;
+        margin-top: 8px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--ligne);
+        background: transparent;
+        color: var(--texte);
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .compact .facts { margin-top: 8px; }
+      .compact .price { font-size: 16px; font-weight: 500; letter-spacing: 0; }
+      .pair { font-size: 14px; margin-top: 8px; }
+      .pair b { font-weight: 500; }
+
+      .nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        margin-top: 16px;
+        border-top: 1px solid var(--ligne);
+      }
+      .nav button {
+        min-height: 56px;
+        background: none;
+        border: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .nav button.on {
+        color: var(--texte);
+        font-weight: 600;
+        box-shadow: inset 0 -2px 0 var(--texte);
+      }
+
+      .section { margin-top: 24px; }
+      .section h2 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .identity { margin: 0; font-size: 14px; color: var(--muted); }
+      .active-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+      .loyalty {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+      }
+      .loyalty .count {
+        font-size: 32px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      .track {
+        height: 8px;
+        margin-top: 8px;
+        background: var(--ligne);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .track span { display: block; height: 100%; width: 90%; background: var(--texte); }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chips.pay { display: grid; grid-template-columns: 1fr 1fr; }
+      .chips.pay .chip { width: 100%; }
+      .chip {
+        min-height: 48px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid var(--ligne);
+        background: transparent;
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .chip.on {
+        background: var(--texte);
+        border-color: var(--texte);
+        color: var(--carte);
+      }
+      .rankline { margin: 16px 0 0; font-size: 20px; font-weight: 500; }
+      .textlink {
+        display: flex;
+        align-items: center;
+        min-height: 48px;
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .field { display: block; margin-top: 16px; }
+      .field span {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .field input {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--carte);
+        font-size: 16px;
+      }
+      .sale {
+        margin-top: 16px;
+        padding: 16px;
+        background: var(--carte);
+        border-radius: 8px;
+      }
+      .sale .table-id {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+      }
+      .sale .price { margin-top: 16px; }
+      .occ { padding: 16px 0; border-bottom: 1px solid var(--ligne); }
+      .occ:last-child { border-bottom: 0; }
+      .clock {
+        margin: 8px 0 0;
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        line-height: 1;
+      }
+      .desk-tabs {
+        display: flex;
+        gap: 16px;
+        margin: 0 0 8px;
+        overflow: auto;
+      }
+      .desk-tabs button {
+        min-height: 48px;
+        padding: 0;
+        background: none;
+        border: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .desk-tabs button.on {
+        color: var(--texte);
+        font-weight: 600;
+        box-shadow: inset 0 -2px 0 var(--texte);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <article class="spec">
+        <p class="kicker">CueSync · proposition · palette Craie</p>
+        <h1>Lire le prix, encaisser d’un pouce.</h1>
+        <p>
+          Trois écrans du produit réel (salles, passeport, caisse), recomposés pour un soir à Yaoundé.
+          Les distances partent du point démo (3,8667° N, 11,5167° E). Les salles, tarifs et statuts
+          sont ceux du moteur : 1&nbsp;000&nbsp;FCFA / 3 parties, 2&nbsp;000&nbsp;FCFA / 30&nbsp;min,
+          statuts Libre, Occupée, Bientôt finie.
+        </p>
+
+        <div class="swatches" aria-label="Jetons Craie">
+          <span class="swatch"><i style="background:#e6e7e4"></i> Sol #E6E7E4</span>
+          <span class="swatch"><i style="background:#f4f5f2"></i> Carte #F4F5F2</span>
+          <span class="swatch"><i style="background:#141414"></i> Texte #141414</span>
+          <span class="swatch"><i style="background:#5f5e45"></i> Accent #5F5E45</span>
+        </div>
+
+        <h2>Caractère</h2>
+        <p>
+          <strong>IBM Plex Sans</strong> partout — 400 pour le texte, 500 pour les chiffres et les noms,
+          600 pour les titres et le bouton d’encaissement. C’est un grotesque ouvert : le 1 a un pied,
+          le 0 n’est pas un point, 6 et 9 ne se confondent pas. Les chiffres tabulaires
+          (<span class="tnum">1&nbsp;000</span>, <span class="tnum">18:24</span>, <span class="tnum">4:10</span>)
+          restent alignés d’une table à l’autre. Les diacritiques français (é, è, ê, à, ç) sont dans la même graisse,
+          pas dans un fallback plus étroit.
+        </p>
+        <p>
+          Pas de seconde famille. Le prix et le chrono utilisent la même fonte, en plus grand, avec
+          <span class="tnum">tabular-nums</span>. Une sérif d’affiche sur les montants ralentissait la lecture
+          et coupait l’écran en deux voix. Ici une seule voix, deux tailles.
+        </p>
+        <p>
+          Lien : Google Fonts, poids 400 / 500 / 600.
+          Secours, si le réseau manque : <strong>Segoe UI</strong> (poste Windows de la caisse),
+          puis <strong>Noto Sans</strong>, puis <strong>system-ui</strong>, puis sans-serif.
+          Pile : <span class="tnum">"IBM Plex Sans", "Segoe UI", "Noto Sans", system-ui, sans-serif</span>.
+        </p>
+
+        <h2>Échelle typographique</h2>
+        <table class="scale">
+          <thead>
+            <tr><th>Rôle</th><th>Taille</th><th>Graisse</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Étiquette de section</td><td class="tnum">12 px</td><td>600</td></tr>
+            <tr><td>Statut, méta, onglet</td><td class="tnum">14 px</td><td>400 / 500</td></tr>
+            <tr><td>Corps, puce, bouton, champ</td><td class="tnum">16 px</td><td>400 à 600</td></tr>
+            <tr><td>Nom de salle, nom de table</td><td class="tnum">20 px</td><td>600</td></tr>
+            <tr><td>Titre d’écran, table à encaisser, chrono</td><td class="tnum">24 px</td><td>500 / 600</td></tr>
+            <tr><td>Prix ou chiffre clé (un seul en olive)</td><td class="tnum">32 px</td><td>500</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:12px">
+          Le titre d’écran passe de l’affiche ~42&nbsp;px à 24&nbsp;px. Sur la caisse, la table libre
+          et le montant tiennent dans le premier écran, sans faire défiler le pouce.
+        </p>
+
+        <h2>Espacement et toucher</h2>
+        <p>
+          Grille de 8&nbsp;px : 8, 16, 24, 32. Marge d’écran 16. Écart entre salles 8.
+          Filet de 1&nbsp;px entre les tables, pas de carte dans la carte, pas d’ombre.
+          Cible minimale 48&nbsp;px (puces de paiement, « Partie jouée », « + 30 min », liens).
+          L’encaissement fait 56&nbsp;px de haut, pleine largeur, le seul aplats olive.
+        </p>
+        <p>
+          Le texte atténué est #141414 mélangé au sol (68&nbsp;%), pas une teinte nouvelle.
+          Le brique sourd est réservé à une erreur de saisie ; il n’apparaît pas sur ces trois écrans.
+          Aucun statut n’est un bloc de couleur : Libre, Occupée, Bientôt finie sont des mots.
+        </p>
+
+        <h2>Cinq décisions</h2>
+        <ul>
+          <li>
+            <strong>Un seul accent par écran.</strong> Olive sur le bouton principal et sur un chiffre :
+            1&nbsp;000 sur la salle ouverte, 9 sur la jauge, 1&nbsp;000 sur la table à vendre.
+            Le moyen de paiement sélectionné est encre, pas olive — l’état choisi et l’action ne se confondent pas.
+          </li>
+          <li>
+            <strong>La table libre est en tête de caisse.</strong> Nom en 24&nbsp;px, montant tabulaire,
+            « Encaisser » isolé. « Partie jouée » et « + 30 min » restent en contour, même grille, poids moindre.
+            Le caissier ne choisit plus entre deux boutons de même force.
+          </li>
+          <li>
+            <strong>La liste joueur se scanne en colonnes.</strong> Nom, distance, nombre de tables libres,
+            prix. La salle ouverte détaille les tables en une ligne chacune. Le live Facebook ou TikTok
+            est un lien externe, pas un second bouton. « Itinéraire » est l’unique action.
+          </li>
+          <li>
+            <strong>Le passeport se lit, il ne se remplit pas.</strong> Téléphone, table active, jauge 9/10,
+            rang salle. Pas de formulaire licence sur cet état : il introduirait un second bouton plein.
+            Le lien FECABI reste du texte.
+          </li>
+          <li>
+            <strong>Les chiffres ne sont plus une phrase.</strong> « 2 libres » et « 1&nbsp;000 »
+            remplacent « Normale 1&nbsp;000&nbsp;FCFA / 3 parties » noyé dans un paragraphe.
+            Le 2&nbsp;000 de la table 12 pieds reste lisible, en encre, pour ne pas avoir deux olives.
+          </li>
+        </ul>
+      </article>
+
+      <div class="stage">
+        <figure>
+          <figcaption>
+            1 · Salles autour de moi
+            <span>Joueur · Bastos ouvert, liste triée par distance</span>
+          </figcaption>
+          <div class="frame">
+            <div class="screen">
+              <div class="top">
+                <div class="brand">CueSync</div>
+                <button class="quiet" type="button">Gérant</button>
+              </div>
+              <h2 class="title">Salles autour de moi</h2>
+              <div class="halls">
+                <article class="hall compact">
+                  <div class="row">
+                    <h3 class="name">Essos Rack &amp; Roll</h3>
+                    <span class="dist tnum">2,9 km</span>
+                  </div>
+                  <p class="meta">Essos · Yaoundé · 12h – 23h</p>
+                  <p class="pair"><b>4 normales libres</b> · pas de 12 pieds</p>
+                  <p class="pair tnum">1&nbsp;000 FCFA · 3 parties</p>
+                </article>
+
+                <article class="hall">
+                  <div class="row">
+                    <h3 class="name">Bastos Break Room</h3>
+                    <span class="dist tnum">3,3 km</span>
+                  </div>
+                  <p class="meta">Bastos · Yaoundé · 14h – minuit</p>
+                  <div class="facts">
+                    <div>
+                      <p class="meta">Normales</p>
+                      <b>2 libres</b>
+                    </div>
+                    <div style="text-align: right">
+                      <p class="meta">12 pieds</p>
+                      <b>0 libre</b>
+                    </div>
+                    <div class="price accent tnum">1&nbsp;000<small>FCFA · 3 parties</small></div>
+                    <div class="price sub tnum">2&nbsp;000<small>FCFA · 30 min</small></div>
+                  </div>
+                  <hr class="split" />
+                  <div class="table-line">
+                    <span class="who">Normal 1</span>
+                    <span class="status">Libre</span>
+                  </div>
+                  <div class="table-line">
+                    <span class="who">Normal 2</span>
+                    <span class="status">Occupée · 2 parties</span>
+                  </div>
+                  <div class="table-line">
+                    <span class="who">Normal 3</span>
+                    <span class="status">Libre</span>
+                  </div>
+                  <div class="table-line">
+                    <span class="who">Normal 4</span>
+                    <span class="status">Occupée · 1 partie</span>
+                  </div>
+                  <div class="table-line">
+                    <span class="who">12 pieds 1</span>
+                    <span class="status tnum">Bientôt finie · 4:10</span>
+                  </div>
+                  <a class="ext" href="https://www.facebook.com/essosrackandroll">Live en cours · Facebook</a>
+                  <button class="primary" type="button">Itinéraire</button>
+                </article>
+
+                <article class="hall compact">
+                  <div class="row">
+                    <h3 class="name">Akwa Snooker House</h3>
+                    <span class="dist tnum">202 km</span>
+                  </div>
+                  <p class="meta">Akwa · Douala · 15h – 1h</p>
+                  <p class="pair"><b>2 tables 12 pieds libres</b></p>
+                  <p class="pair tnum">2&nbsp;000 FCFA · 30 min</p>
+                </article>
+              </div>
+            </div>
+            <nav class="nav" aria-label="Joueur">
+              <button class="on" type="button">Autour</button>
+              <button type="button">Profil</button>
+              <button type="button">FECABI</button>
+            </nav>
+          </div>
+        </figure>
+
+        <figure>
+          <figcaption>
+            2 · Passeport joueur
+            <span>Jo Eloundou · démo 677000001 · 9 tickets à Bastos</span>
+          </figcaption>
+          <div class="frame">
+            <div class="screen">
+              <div class="top">
+                <div class="brand">CueSync</div>
+                <button class="quiet" type="button">Gérant</button>
+              </div>
+              <h2 class="title">Jo Eloundou</h2>
+              <p class="identity tnum">677 00 00 01 · Yaoundé · Centre</p>
+
+              <section class="section">
+                <h2>Table en cours</h2>
+                <p class="active-name">Normal 2</p>
+                <p class="meta">Bastos Break Room · Occupée · 2 parties</p>
+              </section>
+
+              <section class="section">
+                <h2>Fidélité · Bastos</h2>
+                <div class="loyalty">
+                  <div class="count accent tnum">9<span class="muted" style="font-size:16px;font-weight:400"> / 10</span></div>
+                  <p class="meta" style="margin:0;text-align:right">Encore 1 ticket<br />pour un offert</p>
+                </div>
+                <div class="track" aria-hidden="true"><span></span></div>
+              </section>
+
+              <section class="section">
+                <h2>Classement · 2026</h2>
+                <div class="chips" role="group" aria-label="Périmètre">
+                  <button class="chip on" type="button">Salle</button>
+                  <button class="chip" type="button">Région</button>
+                  <button class="chip" type="button">National</button>
+                </div>
+                <p class="rankline tnum">2e · 5 pts</p>
+                <p class="meta">Salle Bastos. Ngono P. est devant, 60 pts.</p>
+              </section>
+
+              <section class="section">
+                <p class="meta">Licence FECABI non renseignée.</p>
+                <a class="textlink" href="https://fecabi.org">Portail FECABI</a>
+                <button class="quiet" type="button" style="padding-left:0">Fermer le profil</button>
+              </section>
+            </div>
+            <nav class="nav" aria-label="Joueur">
+              <button type="button">Autour</button>
+              <button class="on" type="button">Profil</button>
+              <button type="button">FECABI</button>
+            </nav>
+          </div>
+        </figure>
+
+        <figure>
+          <figcaption>
+            3 · Caisse gérant
+            <span>Bastos · Espèces déjà choisi · un tap encaisse</span>
+          </figcaption>
+          <div class="frame">
+            <div class="screen">
+              <div class="top">
+                <div class="brand">CueSync</div>
+                <button class="quiet" type="button">Joueur</button>
+              </div>
+              <h2 class="title">Caisse</h2>
+              <p class="meta" style="margin-top:-8px">Bastos Break Room</p>
+              <div class="desk-tabs" aria-label="Gérant">
+                <button class="on" type="button">Caisse</button>
+                <button type="button">Salle</button>
+                <button type="button">Comptes</button>
+                <button type="button">Tournoi</button>
+                <button type="button">Réglages</button>
+              </div>
+
+              <div class="chips pay" role="group" aria-label="Paiement">
+                <button class="chip on" type="button">Espèces</button>
+                <button class="chip" type="button">Orange Money</button>
+                <button class="chip" type="button">MTN MoMo</button>
+                <button class="chip" type="button">Ticket offert</button>
+              </div>
+
+              <label class="field">
+                <span>Téléphone du joueur, facultatif</span>
+                <input class="tnum" inputmode="tel" placeholder="6XX XX XX XX" aria-label="Téléphone du joueur, facultatif" />
+              </label>
+
+              <article class="sale">
+                <div class="row">
+                  <h3 class="table-id">Normal 1</h3>
+                  <span class="status" style="font-size:16px">Libre</span>
+                </div>
+                <p class="price accent tnum">1&nbsp;000<small style="color:var(--muted)">FCFA · 3 parties</small></p>
+                <button class="primary" type="button">Encaisser</button>
+              </article>
+
+              <article class="occ">
+                <div class="row">
+                  <h3 class="name">Normal 2</h3>
+                  <span class="status">Occupée</span>
+                </div>
+                <p class="meta tnum" style="margin-top:4px">2 parties · JE · 677 00 00 01</p>
+                <button class="secondary" type="button">Partie jouée</button>
+              </article>
+
+              <article class="occ">
+                <div class="row">
+                  <h3 class="name">12 pieds 1</h3>
+                  <span class="status">Bientôt finie</span>
+                </div>
+                <p class="clock tnum">4:10</p>
+                <button class="secondary" type="button">+ 30 min · 2&nbsp;000 FCFA</button>
+              </article>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </body>
+</html>

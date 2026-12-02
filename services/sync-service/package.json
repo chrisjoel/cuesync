@@ -1,0 +1,26 @@
+{
+  "name": "@cuesync/sync-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/server.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "dev": "tsx watch src/server.ts"
+  },
+  "dependencies": {
+    "@cuesync/contracts": "workspace:*",
+    "fastify": "^5.12.8",
+    "@cuesync/service-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0",
+    "tsx": "^4.20.0"
+  }
+}

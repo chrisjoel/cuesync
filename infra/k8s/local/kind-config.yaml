@@ -1,0 +1,8 @@
+# A 3-node cluster on your laptop: 1 control plane + 2 workers (so you can watch pods spread and drain a node).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: cuesync
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

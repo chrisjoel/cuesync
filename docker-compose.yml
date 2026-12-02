@@ -1,0 +1,8 @@
+# Optional: a real Redis for local development (the leaderboard falls back to memory without it).
+#   docker compose up -d redis
+#   REDIS_URL=redis://127.0.0.1:6379 pnpm dev:stack
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ['127.0.0.1:6379:6379']
+    command: ['redis-server', '--save', '', '--appendonly', 'no']

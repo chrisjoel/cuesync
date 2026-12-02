@@ -1,0 +1,32 @@
+# Production = staging + more capacity.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cuesync
+resources:
+  - ../../base
+images:
+  - name: sync-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/sync-service
+    newTag: latest
+  - name: ranking-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/ranking-service
+    newTag: latest
+  - name: tournament-service
+    newName: europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/tournament-service
+    newTag: latest
+replicas:
+  - name: sync-service
+    count: 3
+  - name: ranking-service
+    count: 2
+  - name: tournament-service
+    count: 2
+patches:
+  - target: { kind: HorizontalPodAutoscaler, name: sync-service }
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+      - op: replace
+        path: /spec/maxReplicas
+        value: 12

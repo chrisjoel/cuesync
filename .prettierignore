@@ -1,0 +1,8 @@
+node_modules
+apps/web/public/_headers
+dist
+coverage
+pnpm-lock.yaml
+*.md
+infra/terraform
+.github

@@ -1,0 +1,73 @@
+# Local metrics, logs, and alerts. Does not start Redis or the app.
+# Own project name so `down` does not touch the Redis compose project.
+#   docker compose -f docker-compose.observability.yml up -d
+name: cuesync-observability
+# Login and URLs: docs/05-cicd.md section 8.
+# Ports are bound to 127.0.0.1. The Grafana password is a local dev default, not a production secret.
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.listen-address=0.0.0.0:9090
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 127.0.0.1:9090:9090
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  loki:
+    image: grafana/loki:3.4.2
+    command: ['-config.file=/etc/loki/local-config.yaml']
+    ports:
+      - 127.0.0.1:3100:3100
+    volumes:
+      - ./observability/loki.yml:/etc/loki/local-config.yaml:ro
+
+  promtail:
+    image: grafana/promtail:3.4.2
+    command: ['-config.file=/etc/promtail/promtail.yml']
+    volumes:
+      - ./observability/promtail.yml:/etc/promtail/promtail.yml:ro
+      - ./observability/logs:/var/log/cuesync:ro
+      - promtail-positions:/positions
+    depends_on:
+      - loki
+
+  log-demo:
+    image: busybox:1.36
+    command:
+      - sh
+      - -c
+      - 'i=0; while true; do i=$$((i+1)); echo "{\"level\":\"info\",\"msg\":\"player checked in at table 3\",\"venueId\":\"v1\",\"n\":$$i}" >> /logs/cuesync.log; if [ $$((i % 3)) -eq 0 ]; then echo "{\"level\":\"error\",\"msg\":\"upstream unavailable\"}" >> /logs/cuesync.log; fi; sleep 20; done'
+    volumes:
+      - ./observability/logs:/logs
+
+  alert-webhook:
+    image: mendhak/http-https-echo:43
+    ports:
+      - 127.0.0.1:8090:8080
+
+  grafana:
+    image: grafana/grafana:11.5.5
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: cuesync-dev
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    ports:
+      - 127.0.0.1:3000:3000
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+      - loki
+      - alert-webhook
+
+volumes:
+  promtail-positions:

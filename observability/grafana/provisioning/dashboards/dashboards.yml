@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: CueSync
+    orgId: 1
+    folder: CueSync
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

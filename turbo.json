@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "test": { "outputs": ["coverage/**"], "passThroughEnv": ["REDIS_URL"] },
+    "lint": {},
+    "typecheck": {}
+  }
+}

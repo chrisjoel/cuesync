@@ -1,0 +1,24 @@
+{
+  "name": "@cuesync/comptoir",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local hall book: one phone account, till, catalog, single-elim board. Not a production cash register.",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

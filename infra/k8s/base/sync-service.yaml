@@ -1,0 +1,131 @@
+# sync-service: receives batches of offline mutations and applies each one exactly once.
+# Every field below is explained in docs/learning/01-kubernetes-course.md
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sync-service
+  namespace: cuesync
+automountServiceAccountToken: false # the app never talks to the Kubernetes API => give it no credentials
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sync-service
+  namespace: cuesync
+  labels: &labels
+    app.kubernetes.io/name: sync-service
+    app.kubernetes.io/part-of: cuesync
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sync-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0 # never remove a healthy pod before its replacement is Ready
+      maxSurge: 1
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: sync-service
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # the "node" user of the node:alpine image
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints: # spread replicas over nodes so one node failure cannot take everything down
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: sync-service
+      containers:
+        - name: sync-service
+          image: sync-service # real registry + tag are injected by the overlays (kustomize "images:")
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: '8080'
+            - name: NODE_ENV
+              value: production
+            - name: ORIGIN_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: ORIGIN_SHARED_SECRET
+          resources:
+            requests: { cpu: 100m, memory: 128Mi } # what the scheduler RESERVES
+            limits: { memory: 256Mi } # hard ceiling: above it the container is OOM-killed
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          startupProbe: # gives a slow start time before liveness begins judging
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 15
+          livenessProbe: # failing => kubelet RESTARTS the container
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe: # failing => pod is REMOVED from the Service (no restart)
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          lifecycle:
+            preStop: # let the load balancer notice we are leaving before SIGTERM arrives
+              sleep:
+                seconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sync-service
+  namespace: cuesync
+  labels:
+    app.kubernetes.io/name: sync-service
+    app.kubernetes.io/part-of: cuesync
+spec:
+  selector:
+    app.kubernetes.io/name: sync-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: sync-service
+  namespace: cuesync
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: sync-service
+  minReplicas: 2
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70 # of the CPU *request*
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: sync-service
+  namespace: cuesync
+spec:
+  minAvailable: 1 # a node drain / cluster upgrade may never take the last pod away
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sync-service

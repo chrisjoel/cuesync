@@ -1,0 +1,31 @@
+# Zero-trust inside the cluster: start by denying ALL incoming traffic, then open only what is needed.
+# NOTE: NetworkPolicies only work if the cluster's network plugin enforces them
+# (GKE: enable Dataplane V2 / network policy; kind: recent kindnet versions do).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: cuesync
+spec:
+  podSelector: {} # every pod in the namespace
+  policyTypes: ['Ingress']
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-http-from-ingress-and-namespace
+  namespace: cuesync
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: cuesync
+  policyTypes: ['Ingress']
+  ingress:
+    - from:
+        - podSelector: {} # other pods of this namespace
+        - namespaceSelector: # the namespace where your ingress / gateway controller runs
+            matchLabels:
+              kubernetes.io/metadata.name: ingress
+      ports:
+        - protocol: TCP
+          port: 8080

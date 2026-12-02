@@ -1,0 +1,37 @@
+# Overlay for the local "kind" learning cluster. See docs/learning/01-kubernetes-course.md (Lab 1-9).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: cuesync
+resources:
+  - ../../base
+images:
+  - name: sync-service
+    newName: sync-service
+    newTag: dev
+  - name: ranking-service
+    newName: ranking-service
+    newTag: dev
+  - name: tournament-service
+    newName: tournament-service
+    newTag: dev
+replicas:
+  - name: sync-service
+    count: 1
+  - name: ranking-service
+    count: 1
+  - name: tournament-service
+    count: 1
+# LOCAL ONLY: a throw-away secret. Staging/production secrets come from Secret Manager, never from git.
+secretGenerator:
+  - name: cuesync-secrets
+    namespace: cuesync
+    literals:
+      - ORIGIN_SHARED_SECRET=local-dev-secret
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent

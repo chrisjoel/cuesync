@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /services/ranking-service
+    schedule:
+      interval: weekly
+  - package-ecosystem: gomod
+    directory: /services/tournament-service
+    schedule:
+      interval: weekly

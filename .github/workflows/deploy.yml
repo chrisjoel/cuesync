@@ -1,0 +1,243 @@
+name: CueSync CI/CD
+
+# Default branch of this repository is `master`.
+#   Pull request -> quality gates + build + preview
+#   Push to master -> quality gates + build -> deploy staging -> smoke test -> release -> deploy production (manual approval)
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: cuesync-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.28.0"
+  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cuesync
+
+jobs:
+  # ───────────── 1. LINT & STATIC ANALYSIS ─────────────
+  quality:
+    name: Lint, types, format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run lint typecheck
+      - run: pnpm prettier --check .
+
+  secrets-and-deps:
+    name: Secret and dependency scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: aquasecurity/trivy-action@0.28.0 # pin to a commit SHA before going to production
+        with:
+          scan-type: fs
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  # ───────────── 2. TESTS ─────────────
+  test:
+    name: Unit tests (TypeScript + Go)
+    runs-on: ubuntu-latest
+    # A real Redis next to the tests: the leaderboard's Lua scripts and sorted sets are verified against it
+    # (without REDIS_URL those 12 tests are skipped, not failed).
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run test
+      - uses: actions/setup-go@v5
+        with: { go-version-file: services/ranking-service/go.mod }
+      - run: go vet ./... && go test ./... -race -coverprofile=coverage.out
+        working-directory: services/ranking-service
+      - run: go vet ./... && go test ./... -race -coverprofile=coverage.out
+        working-directory: services/tournament-service
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage
+          path: |
+            services/ranking-service/coverage.out
+            services/tournament-service/coverage.out
+
+  build-web:
+    name: Build PWA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "${{ env.PNPM_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @cuesync/web build
+      - uses: actions/upload-artifact@v4
+        with: { name: web-dist, path: apps/web/dist }
+
+  sonar:
+    name: SonarQube scan (optional)
+    # Runs only when you configured SONAR_HOST_URL. Skipped (not failed) otherwise.
+    if: ${{ vars.SONAR_HOST_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+
+  # ───────────── 3. INFRASTRUCTURE AS CODE CHECKS ─────────────
+  iac-validate:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+        working-directory: infra/terraform
+      - name: Validate each environment (no backend, no credentials needed)
+        run: |
+          for env in staging production; do
+            (cd infra/terraform/envs/$env && terraform init -backend=false -input=false && terraform validate)
+          done
+      - uses: aquasecurity/trivy-action@0.28.0
+        with: { scan-type: config, scan-ref: infra, severity: CRITICAL,HIGH, exit-code: "1" }
+
+  # ───────────── 4a. BUILD AND SCAN IMAGES ─────────────
+  build-images:
+    name: Build and scan ${{ matrix.service }}
+    # Master only. A pull request (including a fork) must not receive registry credentials.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [quality, test, secrets-and-deps, iac-validate]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [sync-service, ranking-service, tournament-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_BUILD_SA }}
+      - run: gcloud auth configure-docker ${{ vars.GCP_REGION }}-docker.pkg.dev --quiet
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/${{ matrix.service }}/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+  # ───────────── 4b. PREVIEW ON PULL REQUESTS ─────────────
+  deploy-preview:
+    name: Preview (Cloudflare Pages)
+    if: github.event_name == 'pull_request'
+    needs: [build-web, quality, test, secrets-and-deps]
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: web-dist, path: dist }
+      - id: pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=cuesync-web --branch=pr-${{ github.event.number }}
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: `Preview deployed: ${{ steps.pages.outputs.deployment-url }}`,
+            });
+
+  # ───────────── 4c. STAGING -> RELEASE -> PRODUCTION (master only) ─────────────
+  deploy-staging:
+    name: Deploy to staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [build-images, build-web]
+    uses: ./.github/workflows/_deploy-env.yml
+    with:
+      environment: staging
+      sha: ${{ github.sha }}
+    secrets: inherit
+    permissions: { contents: read, id-token: write }
+
+  smoke-staging:
+    name: Smoke test staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - name: Edge answers and the API origin is NOT reachable without the gateway
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 https://staging.cuesync.app/ -o /dev/null
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://api-staging.cuesync.app/v1/sync/batch -X POST)
+          test "$code" = "401" || { echo "expected 401 without a token, got $code"; exit 1; }
+
+  release:
+    name: Semantic release
+    needs: smoke-staging
+    runs-on: ubuntu-latest
+    permissions: { contents: write, issues: write, pull-requests: write }
+    outputs:
+      published: ${{ steps.semrel.outputs.new_release_published }}
+      version: ${{ steps.semrel.outputs.new_release_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - id: semrel
+        uses: cycjimmy/semantic-release-action@v4
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # rules in .releaserc.json (branch: master)
+
+  deploy-production:
+    name: Deploy to production
+    # A release is created only when commits since the last one contain feat:/fix:/perf: (Conventional Commits).
+    if: needs.release.outputs.published == 'true'
+    needs: release
+    uses: ./.github/workflows/_deploy-env.yml
+    with:
+      environment: production # GitHub Environment "production" => required reviewer = manual approval
+      sha: ${{ github.sha }}
+    secrets: inherit
+    permissions: { contents: read, id-token: write }

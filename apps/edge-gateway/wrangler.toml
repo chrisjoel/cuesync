@@ -1,0 +1,78 @@
+name = "cuesync-edge-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Public, non-secret settings. Secrets (ORIGIN_SHARED_SECRET) are set with `wrangler secret put`
+# or by the deploy workflow - NEVER written in this file.
+[vars]
+JWT_ISSUER = "https://auth.cuesync.app/"
+JWT_AUDIENCE = "cuesync-api"
+JWKS_URL = "https://auth.cuesync.app/.well-known/jwks.json"
+ORIGIN_URL = "https://api.internal.cuesync.app"
+# Staff routes (/v1/admin/*) also require Cloudflare Access. Set these before using them
+# (fail closed until both are set):
+# ACCESS_TEAM_DOMAIN = "your-team"
+# ACCESS_AUD = "your-access-application-aud-tag"
+
+# One Durable Object class: one instance per venue, created on demand.
+[[durable_objects.bindings]]
+name = "QUEUE_ROOM"
+class_name = "QueueRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QueueRoom"]
+
+# Built-in rate limiting (per key, here: per client IP)
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 120, period = 60 }
+
+[env.staging]
+name = "cuesync-edge-gateway-staging"
+vars = { JWT_ISSUER = "https://auth-staging.cuesync.app/", JWT_AUDIENCE = "cuesync-api", JWKS_URL = "https://auth-staging.cuesync.app/.well-known/jwks.json", ORIGIN_URL = "https://api-staging.internal.cuesync.app" }
+[[env.staging.durable_objects.bindings]]
+name = "QUEUE_ROOM"
+class_name = "QueueRoom"
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["QueueRoom"]
+[[env.staging.unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+[env.production]
+name = "cuesync-edge-gateway-production"
+[[env.production.durable_objects.bindings]]
+name = "QUEUE_ROOM"
+class_name = "QueueRoom"
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["QueueRoom"]
+[[env.production.unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1003"
+simple = { limit = 120, period = 60 }
+
+# LOCAL development: `pnpm --filter @cuesync/edge-gateway dev` (started for you by `pnpm dev:stack`).
+# Points at the local dev-auth (JWKS) and the local origin router. ORIGIN_SHARED_SECRET comes from .dev.vars,
+# which the stack launcher generates (and git ignores).
+[env.dev]
+name = "cuesync-edge-gateway-dev"
+vars = { JWT_ISSUER = "http://127.0.0.1:8788/", JWT_AUDIENCE = "cuesync-api", JWKS_URL = "http://127.0.0.1:8788/.well-known/jwks.json", ORIGIN_URL = "http://127.0.0.1:8080" }
+[[env.dev.durable_objects.bindings]]
+name = "QUEUE_ROOM"
+class_name = "QueueRoom"
+[[env.dev.migrations]]
+tag = "v1"
+new_sqlite_classes = ["QueueRoom"]
+[[env.dev.unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1099"
+simple = { limit = 600, period = 60 }

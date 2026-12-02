@@ -1,0 +1,37 @@
+# Reads JSON lines from observability/logs. The line stored in Loki is the msg field
+# (or message), so Grafana Explore shows a sentence. level becomes a label.
+# A line that is not JSON is kept as written.
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /positions/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: cuesync
+    static_configs:
+      - targets: ['localhost']
+        labels:
+          job: cuesync
+          __path__: /var/log/cuesync/*.log
+    pipeline_stages:
+      - json:
+          expressions:
+            msg: msg
+            message: message
+            level: level
+      - template:
+          source: display
+          template: '{{ if .msg }}{{ .msg }}{{ else if .message }}{{ .message }}{{ else }}{{ .Entry }}{{ end }}'
+      - output:
+          source: display
+      - template:
+          source: level_label
+          template: '{{ if or (eq .level "10") (eq .level "trace") }}trace{{ else if or (eq .level "20") (eq .level "debug") }}debug{{ else if or (eq .level "30") (eq .level "info") }}info{{ else if or (eq .level "40") (eq .level "warn") (eq .level "warning") }}warn{{ else if or (eq .level "50") (eq .level "error") }}error{{ else if or (eq .level "60") (eq .level "fatal") }}fatal{{ else if .level }}{{ .level }}{{ else }}unknown{{ end }}'
+      - labels:
+          level: level_label

@@ -1,0 +1,10 @@
+{
+  "name": "CueSync",
+  "short_name": "CueSync",
+  "description": "Find a pool table, join the queue, follow your turn - even offline.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E6E7E4",
+  "theme_color": "#E6E7E4",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
