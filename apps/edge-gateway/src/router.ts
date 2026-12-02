@@ -32,9 +32,14 @@ const SAFE_ID = /^[\w.-]{1,64}$/;
  *  2. DELETE any identity header the client tried to forge
  *  3. add the real identity (from the verified JWT) + the shared secret
  */
-export function buildUpstreamRequest(req: Request, env: Env, claims: Claims | null): Request {
+export function buildUpstreamRequest(
+  req: Request,
+  env: Env,
+  claims: Claims | null,
+  upstreamPath?: string,
+): Request {
   const url = new URL(req.url);
-  const upstream = new Request(env.ORIGIN_URL + url.pathname + url.search, req);
+  const upstream = new Request(env.ORIGIN_URL + (upstreamPath ?? url.pathname) + url.search, req);
   for (const h of IDENTITY_HEADERS) upstream.headers.delete(h);
   upstream.headers.set('x-origin-secret', env.ORIGIN_SHARED_SECRET);
   if (claims) {
@@ -48,8 +53,14 @@ export function buildUpstreamRequest(req: Request, env: Env, claims: Claims | nu
   return upstream;
 }
 
-async function proxy(req: Request, env: Env, claims: Claims | null, cacheTtl?: number): Promise<Response> {
-  const upstream = buildUpstreamRequest(req, env, claims);
+async function proxy(
+  req: Request,
+  env: Env,
+  claims: Claims | null,
+  cacheTtl?: number,
+  upstreamPath?: string,
+): Promise<Response> {
+  const upstream = buildUpstreamRequest(req, env, claims, upstreamPath);
   return fetch(upstream, cacheTtl ? { cf: { cacheEverything: true, cacheTtl } } : undefined);
 }
 
@@ -93,6 +104,12 @@ export async function route(req: Request, env: Env): Promise<Response> {
   if (url.pathname === FECABI_NEWS_PATH) {
     if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
     return fecabiNewsResponse();
+  }
+
+  const productPath = /^\/produit(?:\/(.*))?$/.exec(url.pathname);
+  if (productPath) {
+    const path = productPath[1] ? `/${productPath[1]}` : '/';
+    return proxy(req, env, null, undefined, path);
   }
 
   // 3. Other public read-only routes: cacheable at the edge, no identity forwarded.

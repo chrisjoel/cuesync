@@ -43,7 +43,7 @@ interface SessionRec {
   createdAt: number;
 }
 
-interface FileShape {
+export interface ComptoirState {
   accounts: AccountRec[];
   sessions: SessionRec[];
   book: Book;
@@ -76,31 +76,52 @@ function fail(status: number, message: string): Result<never> {
 }
 
 export class ComptoirStore {
-  private accounts: AccountRec[] = [];
-  private sessions: SessionRec[] = [];
-  private book: Book = emptyBook();
+  protected accounts: AccountRec[] = [];
+  protected sessions: SessionRec[] = [];
+  protected book: Book = emptyBook();
 
   constructor(private readonly file?: string) {}
 
   async load(): Promise<void> {
     if (!this.file) return;
     try {
-      const parsed = JSON.parse(await readFile(this.file, 'utf8')) as FileShape;
+      const parsed = JSON.parse(await readFile(this.file, 'utf8')) as ComptoirState;
       this.accounts = parsed.accounts ?? [];
       this.sessions = parsed.sessions ?? [];
       this.book = parsed.book ?? emptyBook();
-    } catch {
-      /* first run */
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
     }
   }
 
-  private async save(): Promise<void> {
+  protected async save(): Promise<void> {
     if (!this.file) return;
     await mkdir(dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
-    const payload: FileShape = { accounts: this.accounts, sessions: this.sessions, book: this.book };
+    const payload = this.exportState();
     await writeFile(tmp, JSON.stringify(payload));
     await rename(tmp, this.file);
+  }
+
+  exportState(): ComptoirState {
+    return { accounts: this.accounts, sessions: this.sessions, book: this.book };
+  }
+
+  protected importState(state: ComptoirState): void {
+    this.accounts = state.accounts;
+    this.sessions = state.sessions;
+    this.book = state.book;
+  }
+
+  async beginRequest(_requestId: string): Promise<void> {}
+
+  async commitRequest(_requestId: string): Promise<void> {}
+
+  async rollbackRequest(_requestId: string): Promise<void> {}
+
+  async ready(): Promise<boolean> {
+    return true;
   }
 
   private touch(): void {

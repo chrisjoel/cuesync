@@ -1,9 +1,8 @@
-# Local metrics, logs, and alerts. Does not start Redis or the app.
+# Local metrics, logs, and alerts. Start the app separately with pnpm dev:stack or docker-compose.yml.
 # Own project name so `down` does not touch the Redis compose project.
 #   docker compose -f docker-compose.observability.yml up -d
 name: cuesync-observability
-# Login and URLs: docs/05-cicd.md section 8.
-# Ports are bound to 127.0.0.1. The Grafana password is a local dev default, not a production secret.
+# Login and URLs: docs/05-cicd.md. Ports bind only to localhost.
 
 services:
   prometheus:
@@ -36,15 +35,6 @@ services:
       - promtail-positions:/positions
     depends_on:
       - loki
-
-  log-demo:
-    image: busybox:1.36
-    command:
-      - sh
-      - -c
-      - 'i=0; while true; do i=$$((i+1)); echo "{\"level\":\"info\",\"msg\":\"player checked in at table 3\",\"venueId\":\"v1\",\"n\":$$i}" >> /logs/cuesync.log; if [ $$((i % 3)) -eq 0 ]; then echo "{\"level\":\"error\",\"msg\":\"upstream unavailable\"}" >> /logs/cuesync.log; fi; sleep 20; done'
-    volumes:
-      - ./observability/logs:/logs
 
   alert-webhook:
     image: mendhak/http-https-echo:43

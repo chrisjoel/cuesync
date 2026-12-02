@@ -48,10 +48,10 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Prometheus",
+      "title": "comptoir-service",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 4, "w": 12, "x": 12, "y": 0 },
-      "targets": [{ "refId": "A", "expr": "up{job=\"prometheus\"}", "instant": true }],
+      "targets": [{ "refId": "A", "expr": "up{job=\"cuesync-comptoir\"}", "instant": true }],
       "fieldConfig": {
         "defaults": {
           "mappings": [

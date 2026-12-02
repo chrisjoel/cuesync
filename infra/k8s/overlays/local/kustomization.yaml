@@ -4,6 +4,8 @@ kind: Kustomization
 namespace: cuesync
 resources:
   - ../../base
+  - postgres.yaml
+  - comptoir-migrations.yaml
 images:
   - name: sync-service
     newName: sync-service
@@ -14,6 +16,9 @@ images:
   - name: tournament-service
     newName: tournament-service
     newTag: dev
+  - name: comptoir-service
+    newName: comptoir-service
+    newTag: dev
 replicas:
   - name: sync-service
     count: 1
@@ -21,12 +26,21 @@ replicas:
     count: 1
   - name: tournament-service
     count: 1
-# LOCAL ONLY: a throw-away secret. Staging/production secrets come from Secret Manager, never from git.
+# LOCAL ONLY: a throw-away secret. Staging credentials come from the GitHub Environment, never from git.
 secretGenerator:
   - name: cuesync-secrets
     namespace: cuesync
     literals:
       - ORIGIN_SHARED_SECRET=local-dev-secret
+      - COMPTOIR_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable
+      - COMPTOIR_DATABASE_PASSWORD=local-dev-only
+      - MIGRATIONS_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable
+      - MIGRATIONS_DATABASE_PASSWORD=local-dev-only
+configMapGenerator:
+  - name: cuesync-runtime
+    namespace: cuesync
+    literals:
+      - WEB_ORIGIN=http://localhost:5173
 generatorOptions:
   disableNameSuffixHash: true
 patches:

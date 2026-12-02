@@ -1,6 +1,6 @@
 # 06 - Data and multi-tenancy
 
-**Read this if** you want how one database keeps each venue chain's rows apart. The laptop hall app does not use this database. It keeps its demo in the browser.
+**Read this if** you want to understand the platform's tenant-aware schema and the French app's current persistence. The platform schema has RLS; the current comptoir MVP persists its own domain aggregate in PostgreSQL.
 
 **You will learn:** why the database (not the application) must enforce tenant isolation, how Row-Level Security works,
 how idempotency is stored, and where Redis and PostGIS fit.
@@ -13,7 +13,7 @@ Files: [`infra/db/migrations/001_init.sql`](../infra/db/migrations/001_init.sql)
 > isolation works, "forgot to set the tenant" **fails closed**, cross-tenant writes are rejected, tickets cannot be over-consumed,
 > a mutation id cannot be applied twice.
 > **Not verified:** PostGIS (`geography`, `ST_DWithin`) - PGlite has no PostGIS, so that one column type was swapped for `point` in the test.
-> Also not built yet: the PostgreSQL-backed idempotency store (the running service uses an in-memory one), Redis, and the Cloud SQL read replica in use.
+> The French app's comptoir data is not stored in these RLS tables. The comptoir persists its own data in PostgreSQL in Compose/Kubernetes, while the simple local developer stack uses JSON. The new aggregate adapter and Cloud SQL deployment have not yet been validated against a live staging instance.
 
 ---
 
@@ -26,7 +26,7 @@ has to be airtight.
 Three ways to isolate, from weakest to strongest:
 
 1. **Convention in application code** - every query says `WHERE tenant_id = $1`. One forgotten `WHERE` = a data breach.
-2. **Row-Level Security (RLS)** - the *database* adds the filter to every query. A forgotten `WHERE` returns nothing instead of leaking. **<- what we use.**
+2. **Row-Level Security (RLS)** - the *database* adds the filter to every query. A forgotten `WHERE` returns nothing instead of leaking. **<- used by the platform schema in `001_init.sql`; not yet used by the French comptoir aggregate.**
 3. **Database or schema per tenant** - strongest, but expensive to operate and migrate at scale.
 
 ---
@@ -153,11 +153,19 @@ Note PostGIS takes **longitude first, then latitude**. A classic bug is swapping
 **Read replicas** (`cloudsql` Terraform module): copies of the database that serve read-only queries (rankings, venue search), leaving the primary for writes.
 Replicas lag by a few milliseconds, so *read-your-own-write* screens (e.g. just after buying a ticket) must read from the primary.
 
+## 6. Current French app storage: serialized comptoir aggregate
+
+The phone accounts, hall books, tickets, till entries, loyalty, shifts and tournament state use the `ComptoirStore` domain model. In the local `pnpm dev:stack`, this is an ignored JSON file for convenience. Docker Compose and Kubernetes run the PostgreSQL adapter and apply `infra/db/migrations/002_comptoir_state.sql`.
+
+The PostgreSQL adapter stores the entire state as one JSONB row. Each request locks that row with `SELECT ... FOR UPDATE`, imports it into the domain store, and writes the new snapshot on commit. This prevents lost updates when two comptoir replicas serve the same time and makes state survive app restarts, but every write is serialized. It is an MVP bridge, not a normalized tenant model: current account/venue ownership checks are in application logic, not the RLS policies above. Before higher volume or stronger tenant isolation, move entities into normalized tables with tenant keys and policies, then add concurrency and migration tests.
+
+Migration runner behavior: files are sorted by name, recorded in `cuesync_schema_migrations`, and applied under a PostgreSQL advisory lock. The staging migration Job runs before the app rollout. Never edit an applied migration; add a forward migration instead.
+
 ---
 
-## 6. Exercises
+## 7. Exercises
 
 1. Run `pnpm --filter @cuesync/db test`. Then delete the `FORCE ROW LEVEL SECURITY` line for one table and explain what changes for the table owner.
 2. Add a `payments` table with RLS, extend the `FOREACH` list, and add a test proving tenant isolation for it.
-3. Write migration `002_...sql` that *adds* a nullable column `venues.city`. Why is "add nullable column" safe during a rolling deploy but "rename column" is not?
+3. Write a migration that *adds* a nullable column `venues.city`. Why is "add nullable column" safe during a rolling deploy but "rename column" is not?
 4. Implement `PostgresMutationStore` behind the `MutationStore` interface and run the existing sync-service tests against it (use PGlite for the tests).

@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: cuesync
 resources:
   - namespace.yaml
+  - comptoir.yaml
   - sync-service.yaml
   - ranking-service.yaml
   - tournament-service.yaml

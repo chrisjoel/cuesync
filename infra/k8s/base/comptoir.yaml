@@ -1,0 +1,126 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: comptoir
+  namespace: cuesync
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: comptoir
+  namespace: cuesync
+  labels: &labels
+    app.kubernetes.io/name: comptoir
+    app.kubernetes.io/part-of: cuesync
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: comptoir
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      serviceAccountName: comptoir
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: comptoir
+      containers:
+        - name: comptoir
+          image: comptoir-service
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: '8080'
+            - name: HOST
+              value: 0.0.0.0
+            - name: WEB_ORIGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: cuesync-runtime
+                  key: WEB_ORIGIN
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: COMPTOIR_DATABASE_URL
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: COMPTOIR_DATABASE_PASSWORD
+            - name: ORIGIN_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: ORIGIN_SHARED_SECRET
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: comptoir
+  namespace: cuesync
+  labels:
+    app.kubernetes.io/name: comptoir
+    app.kubernetes.io/part-of: cuesync
+spec:
+  selector:
+    app.kubernetes.io/name: comptoir
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: comptoir
+  namespace: cuesync
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: comptoir

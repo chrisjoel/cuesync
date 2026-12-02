@@ -32,7 +32,10 @@ simple = { limit = 120, period = 60 }
 
 [env.staging]
 name = "cuesync-edge-gateway-staging"
-vars = { JWT_ISSUER = "https://auth-staging.cuesync.app/", JWT_AUDIENCE = "cuesync-api", JWKS_URL = "https://auth-staging.cuesync.app/.well-known/jwks.json", ORIGIN_URL = "https://api-staging.internal.cuesync.app" }
+vars = { JWT_ISSUER = "https://auth-staging.cuesync.app/", JWT_AUDIENCE = "cuesync-api", JWKS_URL = "https://auth-staging.cuesync.app/.well-known/jwks.json", ORIGIN_URL = "https://origin-api-staging.cuesync.app" }
+[[env.staging.routes]]
+pattern = "api-staging.cuesync.app/*"
+zone_name = "cuesync.app"
 [[env.staging.durable_objects.bindings]]
 name = "QUEUE_ROOM"
 class_name = "QueueRoom"

@@ -45,7 +45,11 @@ describe('compte téléphone', () => {
     const logged = await post('/sessions', { phone: '677100001', password: 'motdepasse' });
     expect(logged.statusCode).toBe(200);
     const token = logged.json().token as string;
-    const me = await app.inject({ method: 'GET', url: '/moi', headers: { authorization: `Bearer ${token}` } });
+    const me = await app.inject({
+      method: 'GET',
+      url: '/moi',
+      headers: { authorization: `Bearer ${token}` },
+    });
     expect(me.statusCode).toBe(200);
     expect(me.json().player.isVerifiedPro).toBe(false);
 
@@ -55,8 +59,52 @@ describe('compte téléphone', () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(gone.statusCode).toBe(204);
-    const after = await app.inject({ method: 'GET', url: '/moi', headers: { authorization: `Bearer ${token}` } });
+    const after = await app.inject({
+      method: 'GET',
+      url: '/moi',
+      headers: { authorization: `Bearer ${token}` },
+    });
     expect(after.statusCode).toBe(401);
+  });
+});
+
+describe('origine du PWA', () => {
+  it('autorise seulement le domaine configuré et répond au preflight', async () => {
+    const corsApp = buildApp({
+      store: new ComptoirStore(),
+      originSecret: 'test-secret',
+      webOrigin: 'https://staging.cuesync.app',
+      logger: false,
+    });
+    try {
+      const preflight = await corsApp.inject({
+        method: 'OPTIONS',
+        url: '/sessions',
+        headers: {
+          origin: 'https://staging.cuesync.app',
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'authorization,content-type',
+          'x-origin-secret': 'test-secret',
+        },
+      });
+      expect(preflight.statusCode).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe('https://staging.cuesync.app');
+
+      const denied = await corsApp.inject({
+        method: 'GET',
+        url: '/public/salles',
+        headers: { origin: 'https://attacker.example', 'x-origin-secret': 'test-secret' },
+      });
+      expect(denied.statusCode).toBe(403);
+      expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+
+      const metrics = await corsApp.inject({ method: 'GET', url: '/metrics' });
+      expect(metrics.statusCode).toBe(401);
+      const ready = await corsApp.inject({ method: 'GET', url: '/readyz' });
+      expect(ready.statusCode).toBe(200);
+    } finally {
+      await corsApp.close();
+    }
   });
 });
 
@@ -87,7 +135,8 @@ describe('caisse et catalogue', () => {
     const halls = catalog.json().halls as { venue: { name: string; id: string } }[];
     expect(halls.map((item) => item.venue.name)).toEqual(['Salle du test']);
 
-    const tableId = me.cahier.tables.find((item: { dimension: string }) => item.dimension === 'NORMAL').id as string;
+    const tableId = me.cahier.tables.find((item: { dimension: string }) => item.dimension === 'NORMAL')
+      .id as string;
     const sold = await post(
       `/salles/${venueId}/tickets`,
       { tableId, payment: 'ORANGE', playerPhone: '677200002' },
@@ -110,7 +159,11 @@ describe('caisse et catalogue', () => {
 
     const opened = await post(`/salles/${venueId}/service`, {}, owner.token);
     expect(opened.statusCode).toBe(200);
-    const closed = await post(`/salles/${venueId}/service/cloture`, { declared: 1000, notes: 'soir' }, owner.token);
+    const closed = await post(
+      `/salles/${venueId}/service/cloture`,
+      { declared: 1000, notes: 'soir' },
+      owner.token,
+    );
     expect(closed.statusCode).toBe(200);
     const shifts = closed.json().cahier.shifts as { closedAt: number | null; declared: number | null }[];
     expect(shifts.some((item) => item.closedAt != null && item.declared === 1000)).toBe(true);

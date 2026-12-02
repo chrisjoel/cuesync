@@ -848,7 +848,7 @@ function apiMessage(payload: unknown): string | null {
  */
 export async function refreshFecabiNews(): Promise<{ posts: NewsPost[] | null; message: string }> {
   try {
-    const res = await fetch('/v1/public/fecabi/news', { signal: AbortSignal.timeout(26_000) });
+    const res = await fetch(apiUrl('/v1/public/fecabi/news'), { signal: AbortSignal.timeout(26_000) });
     let payload: unknown = null;
     try {
       payload = await res.json();
@@ -1087,3 +1087,4 @@ export function totals(
   }
   return { normal, twelve, fees, byPay };
 }
+import { apiUrl } from './api-url';

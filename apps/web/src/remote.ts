@@ -1,4 +1,5 @@
 import { SESSION_KEY, type MeView, type PublicHall, type TMatch, type Tournament } from './domain';
+import { apiUrl } from './api-url';
 
 const TOKEN_KEY = 'cuesync.jeton';
 const PUBLIC_CACHE = 'cuesync.public.v1';
@@ -95,7 +96,7 @@ async function ask<T>(path: string, init: RequestInit = {}, token?: string | nul
   if (token) headers.set('authorization', `Bearer ${token}`);
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers });
+    res = await fetch(apiUrl(path), { ...init, headers });
   } catch {
     throw new ApiError(OFFLINE_ACCOUNT, true);
   }
