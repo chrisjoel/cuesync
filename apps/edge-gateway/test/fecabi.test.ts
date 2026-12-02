@@ -96,9 +96,13 @@ describe('fecabi parsers', () => {
   it('obeys robots.txt prefix rules and a more specific user-agent', () => {
     expect(robotsAllows('User-agent: *\nDisallow: /wp-admin/\n', '/wp-json/wp/v2/posts')).toBe(true);
     expect(robotsAllows('User-agent: *\nDisallow: /\n', '/')).toBe(false);
-    const specific = ['User-agent: *', 'Disallow:', 'User-agent: CueSyncFecabiNews', 'Disallow: /', 'Allow: /wp-json/wp/v2/posts'].join(
-      '\n',
-    );
+    const specific = [
+      'User-agent: *',
+      'Disallow:',
+      'User-agent: CueSyncFecabiNews',
+      'Disallow: /',
+      'Allow: /wp-json/wp/v2/posts',
+    ].join('\n');
     expect(robotsAllows(specific, '/wp-json/wp/v2/posts')).toBe(true);
     expect(robotsAllows(specific, '/')).toBe(false);
   });
@@ -119,9 +123,11 @@ describe('loadFecabiNews', () => {
     expect(result.body.posts).toHaveLength(1);
     expect(calls.map((c) => c.url).some((url) => url === 'https://fecabi.org/')).toBe(false);
     expect(calls.every((c) => c.ua?.startsWith('CueSyncFecabiNews/'))).toBe(true);
-    expect(calls.every((c) => c.url.startsWith('https://fecabi.org/') || c.url.startsWith('https://www.fecabi.org/'))).toBe(
-      true,
-    );
+    expect(
+      calls.every(
+        (c) => c.url.startsWith('https://fecabi.org/') || c.url.startsWith('https://www.fecabi.org/'),
+      ),
+    ).toBe(true);
 
     const again = await loadFecabiNews({ fetchImpl, now: 1_000 + 60_000 });
     expect(again.body.posts).toHaveLength(1);
@@ -204,7 +210,9 @@ describe('GET /v1/public/fecabi/news', () => {
     const body = (await res.json()) as { posts: { title: string; externalUrl: string }[] };
     expect(body.posts[0]?.title).toBe('Championnat national');
     expect(body.posts[0]?.externalUrl).toBe('https://www.fecabi.org/actu');
-    expect(calls.some((c) => c.url.includes('evil.example') || c.url.includes('origin.internal'))).toBe(false);
+    expect(calls.some((c) => c.url.includes('evil.example') || c.url.includes('origin.internal'))).toBe(
+      false,
+    );
 
     const again = await route(new Request('https://edge/v1/public/fecabi/news'), env);
     expect(again.status).toBe(200);

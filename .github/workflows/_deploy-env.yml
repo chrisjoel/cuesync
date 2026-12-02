@@ -4,9 +4,6 @@ name: Deploy environment (reusable)
 on:
   workflow_call:
     inputs:
-      environment:
-        required: true
-        type: string
       sha:
         required: true
         type: string
@@ -18,7 +15,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
+    environment: staging
     env:
       REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cuesync
     steps:
@@ -32,36 +29,68 @@ jobs:
       # 1. Infrastructure (GKE, Cloudflare WAF/DNS ...). A no-op when nothing changed.
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform plan, then apply that exact plan
-        working-directory: infra/terraform/envs/${{ inputs.environment }}
         env:
           TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
-          TF_VAR_origin_ip: ${{ vars.ORIGIN_IP }}
-          TF_VAR_github_repository: ${{ github.repository }}
+          TF_VAR_cloudsql_app_password: ${{ secrets.COMPTOIR_DATABASE_PASSWORD }}
+          TF_VAR_cloudsql_admin_password: ${{ secrets.MIGRATIONS_DATABASE_PASSWORD }}
+          TF_VAR_slack_team: ${{ vars.SLACK_TEAM }}
+          TF_VAR_slack_channel: ${{ vars.SLACK_CHANNEL }}
+          TF_VAR_slack_auth_token: ${{ secrets.SLACK_AUTH_TOKEN }}
+          TF_VAR_cloudflare_enable_bot_management: ${{ vars.CLOUDFLARE_BOT_MANAGEMENT_ENABLED || 'false' }}
         run: |
-          terraform init -input=false
-          terraform plan -input=false -out=tfplan
-          terraform apply -input=false tfplan
+          terraform -chdir=infra/terraform/envs/staging init -input=false -backend-config="bucket=${{ vars.GCP_TF_STATE_BUCKET }}"
+          terraform -chdir=infra/terraform/envs/staging plan -input=false -out=tfplan
+          terraform -chdir=infra/terraform/envs/staging apply -input=false tfplan
 
       # 2. Kubernetes services
       - uses: google-github-actions/get-gke-credentials@v2
         with:
-          cluster_name: cuesync-${{ inputs.environment }}
+          cluster_name: cuesync-staging
           location: ${{ vars.GCP_REGION }}
       - uses: imranismail/setup-kustomize@v2
       - name: Point the overlay at the images built for this commit
-        working-directory: infra/k8s/overlays/${{ inputs.environment }}
+        working-directory: infra/k8s/overlays/staging
         run: |
           kustomize edit set image \
             sync-service=${REGISTRY}/sync-service:${{ inputs.sha }} \
             ranking-service=${REGISTRY}/ranking-service:${{ inputs.sha }} \
-            tournament-service=${REGISTRY}/tournament-service:${{ inputs.sha }}
-      # TODO (database): run migrations from infra/db/migrations as a Kubernetes Job BEFORE this step.
+            tournament-service=${REGISTRY}/tournament-service:${{ inputs.sha }} \
+            comptoir-service=${REGISTRY}/comptoir:${{ inputs.sha }}
+      - name: Configure runtime credentials and Cloud SQL connection
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          ORIGIN_SHARED_SECRET: ${{ secrets.ORIGIN_SHARED_SECRET }}
+          COMPTOIR_DATABASE_PASSWORD: ${{ secrets.COMPTOIR_DATABASE_PASSWORD }}
+          MIGRATIONS_DATABASE_PASSWORD: ${{ secrets.MIGRATIONS_DATABASE_PASSWORD }}
+        run: |
+          kubectl apply -f infra/k8s/base/namespace.yaml
+          kubectl -n cuesync create configmap cuesync-runtime \
+            --from-literal=INSTANCE_CONNECTION_NAME="${PROJECT_ID}:${REGION}:cuesync-staging-pg" \
+            --from-literal=WEB_ORIGIN="https://staging.cuesync.app" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n cuesync create secret generic cuesync-secrets \
+            --from-literal=ORIGIN_SHARED_SECRET="$ORIGIN_SHARED_SECRET" \
+            --from-literal=COMPTOIR_DATABASE_URL='postgres://cuesync_app@127.0.0.1:5432/cuesync?sslmode=disable' \
+            --from-literal=COMPTOIR_DATABASE_PASSWORD="$COMPTOIR_DATABASE_PASSWORD" \
+            --from-literal=MIGRATIONS_DATABASE_URL='postgres://postgres@127.0.0.1:5432/cuesync?sslmode=disable' \
+            --from-literal=MIGRATIONS_DATABASE_PASSWORD="$MIGRATIONS_DATABASE_PASSWORD" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl apply -f infra/k8s/base/comptoir.yaml
+          COMPTOIR_GSA="$(terraform -chdir=infra/terraform/envs/staging output -raw comptoir_service_account)"
+          kubectl -n cuesync annotate serviceaccount comptoir \
+            "iam.gke.io/gcp-service-account=$COMPTOIR_GSA" --overwrite
+      - name: Run database migrations before app rollout
+        run: |
+          kubectl -n cuesync delete job comptoir-migrations --ignore-not-found=true
+          kubectl apply -k infra/k8s/overlays/staging
+          kubectl -n cuesync wait --for=condition=complete job/comptoir-migrations --timeout=600s
       - name: Apply and wait for the rollout (roll back automatically on failure)
         run: |
-          kubectl apply -k infra/k8s/overlays/${{ inputs.environment }}
-          for d in sync-service ranking-service tournament-service; do
+          kubectl apply -k infra/k8s/overlays/staging
+          for d in comptoir sync-service ranking-service tournament-service; do
             kubectl -n cuesync rollout status deployment/$d --timeout=300s || {
               echo "::error::rollout of $d failed - rolling back"
               kubectl -n cuesync rollout undo deployment/$d
@@ -75,14 +104,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22", cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @cuesync/web build
+      - name: Build PWA with its staging API origin
+        env:
+          VITE_API_BASE_URL: https://api-staging.cuesync.app
+        run: pnpm --filter @cuesync/web build
       - name: Deploy edge-gateway Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: apps/edge-gateway
-          command: deploy --env ${{ inputs.environment }}
+          command: deploy --env staging
           secrets: ORIGIN_SHARED_SECRET
         env:
           ORIGIN_SHARED_SECRET: ${{ secrets.ORIGIN_SHARED_SECRET }}
@@ -91,4 +123,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=cuesync-web --branch=${{ inputs.environment == 'production' && 'master' || 'staging' }}
+          command: pages deploy apps/web/dist --project-name=cuesync-web --branch=staging

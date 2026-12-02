@@ -3,12 +3,13 @@
 // Set REDIS_URL (e.g. redis://127.0.0.1:6379) to make the leaderboard use real Redis; otherwise it is in-memory.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startOrigin } from './dev-origin.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const logDir = join(root, 'observability', 'logs');
 const isWin = process.platform === 'win32';
 
 // 1. A shared secret, generated once and kept in the (git-ignored) .dev.vars of the gateway.
@@ -29,14 +30,17 @@ const run = (name, filter, extraEnv = {}) => {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, ORIGIN_SHARED_SECRET: secret, ...extraEnv },
   });
+  mkdirSync(logDir, { recursive: true });
+  const logFile = join(logDir, `${name}.log`);
   const tag = `[${name}]`.padEnd(14);
   for (const s of [child.stdout, child.stderr])
-    s.on('data', (d) =>
+    s.on('data', (d) => {
+      appendFileSync(logFile, d);
       String(d)
         .split(/\r?\n/)
         .filter(Boolean)
-        .forEach((l) => console.log(tag, l)),
-    );
+        .forEach((l) => console.log(tag, l));
+    });
   child.on('exit', (code) => console.log(tag, `exited (${code})`));
   children.push(child);
 };

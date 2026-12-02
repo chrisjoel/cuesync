@@ -14,3 +14,10 @@ scrape_configs:
       - targets: ['host.docker.internal:8081']
         labels:
           service: sync-service
+
+  - job_name: cuesync-comptoir
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['host.docker.internal:8790']
+        labels:
+          service: comptoir

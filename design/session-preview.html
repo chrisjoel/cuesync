@@ -25,7 +25,9 @@
         --sans: 'Instrument Sans', 'Segoe UI', sans-serif;
         --serif: 'Instrument Serif', Georgia, serif;
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         background: #ebe6dc;
@@ -51,31 +53,61 @@
         line-height: 0.95;
         margin: 8px 0 6px;
       }
-      .lede { max-width: 640px; color: var(--muted); margin: 0 0 28px; }
-      .specimen, .swatches { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; }
+      .lede {
+        max-width: 640px;
+        color: var(--muted);
+        margin: 0 0 28px;
+      }
+      .specimen,
+      .swatches {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+      }
       .card {
         background: var(--card);
         border-radius: 20px;
         padding: 18px 18px 16px;
         box-shadow: 0 10px 30px rgba(26, 24, 20, 0.05);
       }
-      .specimen .card { flex: 1; min-width: 280px; }
-      .font-name { font-weight: 600; }
-      .sample-sans { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; margin: 10px 0 4px; }
+      .specimen .card {
+        flex: 1;
+        min-width: 280px;
+      }
+      .font-name {
+        font-weight: 600;
+      }
+      .sample-sans {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        margin: 10px 0 4px;
+      }
       .sample-serif {
         font-family: var(--serif);
         font-size: 72px;
         line-height: 0.9;
         font-variant-numeric: tabular-nums;
       }
-      .meta { color: var(--muted); font-size: 13px; }
-      .swatch { width: 148px; }
+      .meta {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .swatch {
+        width: 148px;
+      }
       .chip {
         height: 72px;
         border-radius: 16px;
         margin-bottom: 8px;
       }
-      .phones { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+      .phones {
+        display: flex;
+        gap: 22px;
+        align-items: flex-start;
+        flex-wrap: wrap;
+      }
       .phone {
         width: 360px;
         background: var(--paper);
@@ -84,10 +116,23 @@
         box-shadow: 0 18px 50px rgba(26, 24, 20, 0.08);
         border: 1px solid #e7e1d6;
       }
-      .label { font-size: 13px; color: var(--muted); margin: 0 0 8px 6px; }
-      .top { display: flex; justify-content: space-between; align-items: center; }
-      .brand { font-weight: 700; letter-spacing: -0.04em; font-size: 22px; }
-      .avatar, .live {
+      .label {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 0 0 8px 6px;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        font-size: 22px;
+      }
+      .avatar,
+      .live {
         background: #fff;
         border-radius: 999px;
         padding: 6px 10px;
@@ -95,7 +140,14 @@
         font-size: 13px;
         box-shadow: 0 6px 16px rgba(26, 24, 20, 0.06);
       }
-      .live i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #1f8a4c; margin-right: 6px; }
+      .live i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #1f8a4c;
+        margin-right: 6px;
+      }
       h2.screen {
         font-family: var(--serif);
         font-weight: 400;
@@ -104,8 +156,17 @@
         margin: 14px 0 8px;
         letter-spacing: -0.02em;
       }
-      .loc { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
-      .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+      .loc {
+        color: var(--muted);
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+      .pills {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
       .pill {
         background: #fff;
         border-radius: 999px;
@@ -113,17 +174,56 @@
         font-size: 13px;
         font-weight: 600;
       }
-      .pill.on { background: var(--ink); color: #fff; }
-      .hall { border-radius: 18px; padding: 14px; margin-bottom: 10px; }
-      .hall.felt { background: var(--felt); color: #fff; }
-      .hall.white { background: #fff; }
-      .hall-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 650; }
-      .dist { font-variant-numeric: tabular-nums; }
-      .sub { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
-      .hall.felt .sub, .hall.felt .quiet { color: #d5e4db; }
-      .dots { display: flex; gap: 5px; align-items: center; font-size: 13px; }
-      .dot { width: 10px; height: 10px; border-radius: 50%; background: #d7efe4; }
-      .dot.busy { background: #071610; box-shadow: inset 0 0 0 1.5px #8fb9a4; }
+      .pill.on {
+        background: var(--ink);
+        color: #fff;
+      }
+      .hall {
+        border-radius: 18px;
+        padding: 14px;
+        margin-bottom: 10px;
+      }
+      .hall.felt {
+        background: var(--felt);
+        color: #fff;
+      }
+      .hall.white {
+        background: #fff;
+      }
+      .hall-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 650;
+      }
+      .dist {
+        font-variant-numeric: tabular-nums;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 4px 0 8px;
+      }
+      .hall.felt .sub,
+      .hall.felt .quiet {
+        color: #d5e4db;
+      }
+      .dots {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+        font-size: 13px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #d7efe4;
+      }
+      .dot.busy {
+        background: #071610;
+        box-shadow: inset 0 0 0 1.5px #8fb9a4;
+      }
       .btn {
         display: inline-flex;
         align-items: center;
@@ -134,10 +234,27 @@
         border: 0;
         font-family: var(--sans);
       }
-      .btn.brass { background: var(--brass); color: var(--brass-ink); width: 100%; margin-top: 10px; }
-      .btn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); padding: 0 12px; }
-      .row { display: flex; gap: 8px; }
-      .bad { color: var(--danger); font-weight: 650; font-size: 13px; }
+      .btn.brass {
+        background: var(--brass);
+        color: var(--brass-ink);
+        width: 100%;
+        margin-top: 10px;
+      }
+      .btn.ghost {
+        background: transparent;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        padding: 0 12px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .bad {
+        color: var(--danger);
+        font-weight: 650;
+        font-size: 13px;
+      }
       .strip {
         margin-top: 8px;
         background: var(--felt);
@@ -149,8 +266,17 @@
         align-items: center;
         gap: 8px;
       }
-      .strip b { font-family: var(--serif); font-size: 28px; font-weight: 400; font-variant-numeric: tabular-nums; }
-      .strip small { display: block; color: #d5e4db; font-size: 12px; }
+      .strip b {
+        font-family: var(--serif);
+        font-size: 28px;
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+      }
+      .strip small {
+        display: block;
+        color: #d5e4db;
+        font-size: 12px;
+      }
       .mini {
         background: var(--brass);
         color: var(--brass-ink);
@@ -160,55 +286,188 @@
         font-weight: 700;
         font-family: var(--sans);
       }
-      .seg { display: flex; background: #fff; border-radius: 12px; padding: 3px; gap: 2px; }
-      .seg span { flex: 1; text-align: center; padding: 8px 4px; border-radius: 9px; font-size: 12px; font-weight: 650; }
-      .seg .on { background: var(--ink); color: #fff; }
-      .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
-      .choice div { background: #fff; border-radius: 14px; padding: 12px; border: 2px solid transparent; }
-      .choice .on { border-color: var(--brass); }
-      .choice strong { display: block; }
-      .choice span { color: var(--muted); font-size: 12px; }
-      .price { font-family: var(--serif); font-size: 34px; margin: 8px 0 0; }
-      .fine { color: var(--muted); font-size: 13px; }
+      .seg {
+        display: flex;
+        background: #fff;
+        border-radius: 12px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .seg span {
+        flex: 1;
+        text-align: center;
+        padding: 8px 4px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .seg .on {
+        background: var(--ink);
+        color: #fff;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 8px 0 12px;
+      }
+      .choice div {
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px;
+        border: 2px solid transparent;
+      }
+      .choice .on {
+        border-color: var(--brass);
+      }
+      .choice strong {
+        display: block;
+      }
+      .choice span {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .price {
+        font-family: var(--serif);
+        font-size: 34px;
+        margin: 8px 0 0;
+      }
+      .fine {
+        color: var(--muted);
+        font-size: 13px;
+      }
       .num {
         font-family: var(--serif);
         font-size: 92px;
         line-height: 0.85;
         font-variant-numeric: tabular-nums;
       }
-      .ready { background: var(--felt); color: #fff; }
-      .ready h2.screen { color: #fff; }
-      .gold { color: var(--brass); }
-      .match { background: #fff; color: var(--ink); border-radius: 16px; padding: 12px; margin-top: 12px; }
-      .who { display: flex; justify-content: space-between; font-weight: 650; margin: 8px 0; }
-      .soft { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .soft div { background: var(--paper); border-radius: 12px; padding: 8px; font-size: 13px; }
-      .textbtn { display: block; width: 100%; background: none; border: 0; color: #fff; margin-top: 8px; font-family: var(--sans); }
-      .desk { margin-top: 28px; background: var(--paper); border-radius: 28px; padding: 20px; }
-      .desk-grid { display: grid; grid-template-columns: 1.4fr 0.7fr; gap: 12px; }
-      .tables { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-      .t { border-radius: 18px; padding: 14px; min-height: 150px; }
-      .t.held { background: #fff; outline: 2px solid var(--brass); }
-      .t.play { background: var(--felt); color: #fff; }
-      .t h3 { margin: 0 0 6px; font-size: 18px; }
-      .score { font-family: var(--serif); font-size: 42px; font-variant-numeric: tabular-nums; }
-      .queue { background: #fff; border-radius: 18px; padding: 14px; }
-      .person { background: var(--paper); border-radius: 12px; padding: 10px; margin-top: 8px; font-size: 14px; }
+      .ready {
+        background: var(--felt);
+        color: #fff;
+      }
+      .ready h2.screen {
+        color: #fff;
+      }
+      .gold {
+        color: var(--brass);
+      }
+      .match {
+        background: #fff;
+        color: var(--ink);
+        border-radius: 16px;
+        padding: 12px;
+        margin-top: 12px;
+      }
+      .who {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 650;
+        margin: 8px 0;
+      }
+      .soft {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .soft div {
+        background: var(--paper);
+        border-radius: 12px;
+        padding: 8px;
+        font-size: 13px;
+      }
+      .textbtn {
+        display: block;
+        width: 100%;
+        background: none;
+        border: 0;
+        color: #fff;
+        margin-top: 8px;
+        font-family: var(--sans);
+      }
+      .desk {
+        margin-top: 28px;
+        background: var(--paper);
+        border-radius: 28px;
+        padding: 20px;
+      }
+      .desk-grid {
+        display: grid;
+        grid-template-columns: 1.4fr 0.7fr;
+        gap: 12px;
+      }
+      .tables {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .t {
+        border-radius: 18px;
+        padding: 14px;
+        min-height: 150px;
+      }
+      .t.held {
+        background: #fff;
+        outline: 2px solid var(--brass);
+      }
+      .t.play {
+        background: var(--felt);
+        color: #fff;
+      }
+      .t h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      .score {
+        font-family: var(--serif);
+        font-size: 42px;
+        font-variant-numeric: tabular-nums;
+      }
+      .queue {
+        background: #fff;
+        border-radius: 18px;
+        padding: 14px;
+      }
+      .person {
+        background: var(--paper);
+        border-radius: 12px;
+        padding: 10px;
+        margin-top: 8px;
+        font-size: 14px;
+      }
       @media (max-width: 900px) {
-        .desk-grid, .tables { grid-template-columns: 1fr; }
-        h1.wordmark { font-size: 44px; }
+        .desk-grid,
+        .tables {
+          grid-template-columns: 1fr;
+        }
+        h1.wordmark {
+          font-size: 44px;
+        }
       }
     </style>
   </head>
   <body>
-    <p style="margin:0;padding:12px 16px;background:#9c341f;color:#fff;font:600 14px/1.4 'Segoe UI',sans-serif;">
-      Older mock. The running app uses the Craie palette and IBM Plex Sans (see ux-craie.html). This page still shows Instrument fonts, a brass gold button, and an English queue. It is not the app at http://localhost:5173/#autour.
+    <p
+      style="
+        margin: 0;
+        padding: 12px 16px;
+        background: #9c341f;
+        color: #fff;
+        font:
+          600 14px/1.4 'Segoe UI',
+          sans-serif;
+      "
+    >
+      Older mock. The running app uses the Craie palette and IBM Plex Sans (see ux-craie.html). This page
+      still shows Instrument fonts, a brass gold button, and an English queue. It is not the app at
+      http://localhost:5173/#autour.
     </p>
     <main class="board">
       <div class="kicker">CueSync · the session · old mock</div>
       <h1 class="wordmark">Warm paper, one brass action.</h1>
       <p class="lede">
-        Instrument Sans carries every label, name, and button. Instrument Serif is only for the numbers you have to read at a glance: the table, the countdown, the price, the score.
+        Instrument Sans carries every label, name, and button. Instrument Serif is only for the numbers you
+        have to read at a glance: the table, the countdown, the price, the score.
       </p>
 
       <section class="specimen">
@@ -226,26 +485,59 @@
       </section>
 
       <section class="swatches">
-        <div class="swatch"><div class="chip" style="background:#f4f1ea;border:1px solid #e4ddd2"></div><b>Paper</b><div class="meta">#f4f1ea</div></div>
-        <div class="swatch"><div class="chip" style="background:#16382c"></div><b>Felt</b><div class="meta">#16382c</div></div>
-        <div class="swatch"><div class="chip" style="background:#e2a322"></div><b>Brass</b><div class="meta">#e2a322 · the only filled button</div></div>
-        <div class="swatch"><div class="chip" style="background:#1a1814"></div><b>Ink</b><div class="meta">#1a1814</div></div>
-        <div class="swatch"><div class="chip" style="background:#ffffff;border:1px solid #e4ddd2"></div><b>Card</b><div class="meta">#ffffff</div></div>
-        <div class="swatch"><div class="chip" style="background:#9c341f"></div><b>Warning</b><div class="meta">#9c341f · text only</div></div>
+        <div class="swatch">
+          <div class="chip" style="background: #f4f1ea; border: 1px solid #e4ddd2"></div>
+          <b>Paper</b>
+          <div class="meta">#f4f1ea</div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: #16382c"></div>
+          <b>Felt</b>
+          <div class="meta">#16382c</div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: #e2a322"></div>
+          <b>Brass</b>
+          <div class="meta">#e2a322 · the only filled button</div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: #1a1814"></div>
+          <b>Ink</b>
+          <div class="meta">#1a1814</div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: #ffffff; border: 1px solid #e4ddd2"></div>
+          <b>Card</b>
+          <div class="meta">#ffffff</div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: #9c341f"></div>
+          <b>Warning</b>
+          <div class="meta">#9c341f · text only</div>
+        </div>
       </section>
 
       <div class="phones">
         <div>
           <p class="label">Halls · the session strip stays above everything</p>
           <section class="phone">
-            <div class="top"><div class="brand">CueSync</div><div class="avatar">JE</div></div>
+            <div class="top">
+              <div class="brand">CueSync</div>
+              <div class="avatar">JE</div>
+            </div>
             <h2 class="screen">Pool halls near you</h2>
             <div class="loc">Using your location · Bastos, Yaoundé</div>
-            <div class="pills"><span class="pill on">Within 5 km</span><span class="pill">Within 10 km</span><span class="pill">Open now</span></div>
+            <div class="pills">
+              <span class="pill on">Within 5 km</span><span class="pill">Within 10 km</span
+              ><span class="pill">Open now</span>
+            </div>
             <article class="hall felt">
               <div class="hall-top"><span>Bastos Break Room</span><span class="dist">650 m</span></div>
               <div class="sub">4 tables · open until midnight</div>
-              <div class="dots"><i class="dot"></i><i class="dot"></i><i class="dot busy"></i><i class="dot busy"></i> 2 of 4 free</div>
+              <div class="dots">
+                <i class="dot"></i><i class="dot"></i><i class="dot busy"></i><i class="dot busy"></i> 2 of 4
+                free
+              </div>
             </article>
             <article class="hall white">
               <div class="hall-top"><span>Mvog-Ada Cue Club</span><span class="dist">2.1 km</span></div>
@@ -268,7 +560,9 @@
             <div class="fine">‹ Bastos Break Room</div>
             <h2 class="screen">Get your ticket</h2>
             <div class="choice">
-              <div class="on"><strong>Match</strong><span>We find a second player. You share the table.</span></div>
+              <div class="on">
+                <strong>Match</strong><span>We find a second player. You share the table.</span>
+              </div>
               <div><strong>Practice</strong><span>The table is yours. No opponent.</span></div>
             </div>
             <div class="seg">
@@ -284,11 +578,17 @@
         <div>
           <p class="label">Table ready · serif number, one brass button</p>
           <section class="phone ready">
-            <div class="top"><div class="brand">CueSync</div><div class="live"><i></i>Live</div></div>
-            <div class="fine" style="color:#d5e4db">Bastos Break Room</div>
+            <div class="top">
+              <div class="brand">CueSync</div>
+              <div class="live"><i></i>Live</div>
+            </div>
+            <div class="fine" style="color: #d5e4db">Bastos Break Room</div>
             <h2 class="screen">Your table is ready</h2>
             <div class="num">2</div>
-            <p>Next to the window. Arrive within <span class="gold">2:41</span> or the table goes to the next pair.</p>
+            <p>
+              Next to the window. Arrive within <span class="gold">2:41</span> or the table goes to the next
+              pair.
+            </p>
             <div class="match">
               <div class="fine">You are playing</div>
               <div class="who"><span>You</span><span>Ngono P.</span></div>
@@ -305,12 +605,14 @@
 
       <section class="desk">
         <p class="label">Staff desk · held tables first</p>
-        <div class="top" style="margin-bottom:12px">
+        <div class="top" style="margin-bottom: 12px">
           <div>
-            <h2 class="screen" style="margin:0">Bastos Break Room</h2>
+            <h2 class="screen" style="margin: 0">Bastos Break Room</h2>
             <div class="fine">Staff · Marie</div>
           </div>
-          <div class="pills"><span class="pill">Live</span><span class="pill">TV mode</span><span class="pill">Sign in</span></div>
+          <div class="pills">
+            <span class="pill">Live</span><span class="pill">TV mode</span><span class="pill">Sign in</span>
+          </div>
         </div>
         <div class="desk-grid">
           <div class="tables">
@@ -328,8 +630,15 @@
           </div>
           <aside class="queue">
             <strong>Queue</strong>
-            <div class="person"><b>Aïcha B. vs Paul O.</b><div class="fine">Race to 3 · about 22 min</div></div>
-            <div class="person"><b>Fabrice M.</b><div class="fine">Looking · 4 min</div><button class="mini" style="margin-top:8px">Make practice</button></div>
+            <div class="person">
+              <b>Aïcha B. vs Paul O.</b>
+              <div class="fine">Race to 3 · about 22 min</div>
+            </div>
+            <div class="person">
+              <b>Fabrice M.</b>
+              <div class="fine">Looking · 4 min</div>
+              <button class="mini" style="margin-top: 8px">Make practice</button>
+            </div>
           </aside>
         </div>
       </section>

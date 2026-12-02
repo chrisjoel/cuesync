@@ -12,13 +12,14 @@ without it*. Source files: `infra/k8s/`.
 
 | Piece | Runs on | Why |
 |---|---|---|
-| `sync-service` (Node) and `ranking-service` (Go) | Kubernetes (GKE Autopilot in staging/production, `kind` locally) | CPU/memory-bound services that need replicas, rolling updates, autoscaling |
-| Live queue (`QueueRoom`), JWT check, WAF | Cloudflare edge, **not** Kubernetes | WebSockets and abuse control are better handled near the user |
-| PostgreSQL | Cloud SQL (Terraform module, not in the cluster) | Managed backups and replicas for the durable data |
+| `comptoir` (Node), `sync-service` (Node), `ranking-service` and `tournament-service` (Go) | Kubernetes (GKE Autopilot in staging, `kind` locally) | App APIs and services with health checks, rolling updates and persistent database access |
+| Live queue (`QueueRoom`), JWT check, WAF | Cloudflare edge, **not** Kubernetes | WebSockets and abuse control are handled near the user |
+| Comptoir PostgreSQL | Cloud SQL in staging; local PostgreSQL in Kind | Durable accounts and hall state; staging uses a private Cloud SQL connection |
+| French PWA | Cloudflare Pages in staging; local Vite server for Kind | Static browser app, separately deployed from Kubernetes |
 
 Also deployed: `tournament-service` (Go, same pattern as `ranking-service`) - see [`infra/k8s/base/tournament-service.yaml`](../infra/k8s/base/tournament-service.yaml).
 
-Traffic path: browser -> Cloudflare (WAF, rate limit) -> edge Worker (JWT verified, identity headers set) -> cluster -> Service -> Pod.
+Traffic path for the French app: browser (`staging.cuesync.app`) -> Worker (`api-staging.cuesync.app`) -> origin ingress (`origin-api-staging.cuesync.app`) -> Service -> comptoir Pod. The API Worker injects the origin secret; the comptoir limits CORS to the configured PWA origin. Public account/session endpoints are app-authenticated, not JWT-gated by the platform Worker. The remaining platform `/v1/*` paths use the gateway JWT flow.
 
 ---
 
@@ -111,40 +112,36 @@ namespace must actually exist and host the controller that fronts the cluster (s
 
 | Overlay | What it changes | Notes |
 |---|---|---|
-| `local` | Images `sync-service:dev`, `ranking-service:dev` (loaded by `kind load`); replicas 1/1; a **throw-away** Secret via `secretGenerator` (`ORIGIN_SHARED_SECRET=local-dev-secret`, `disableNameSuffixHash` so the name stays `cuesync-secrets`); JSON patch adding `imagePullPolicy: IfNotPresent` | Never use this Secret outside a laptop. Replica count 1 combined with PDB `minAvailable: 1` and HPA min 2 behaves differently from prod (see Lab 8/9) |
-| `staging` | Images `europe-west1-docker.pkg.dev/REPLACE_PROJECT/cuesync/<svc>:latest` (placeholder) | The pipeline replaces the tag with the git SHA. `cuesync-secrets` must already exist in the cluster |
-| `production` | Same images; replicas 3 (sync) and 2 (ranking); HPA patch `min 3`, `max 12` for sync-service | Secret must pre-exist; the `production` GitHub Environment requires a manual approval |
+| `local` | Images `sync-service:dev`, `ranking-service:dev`, `tournament-service:dev`, and `comptoir-service:dev` (loaded by `kind load`); local PostgreSQL, migration Job and throw-away Secret via `secretGenerator` | Never use the secret or database credentials outside a laptop. The Windows/Unix Kind scripts wait for migrations and rollouts |
+| `staging` | SHA-tagged images in the staging Artifact Registry; Cloud SQL Auth Proxy sidecar and migration Job | CI creates `cuesync-secrets` and runtime ConfigMap from staging Environment values. `WEB_ORIGIN` is `https://staging.cuesync.app` |
+| `production` | A pre-existing overlay, not used by the current staging-only workflow | Production deployment is explicitly out of scope; do not use it as part of staging setup |
 
-`REPLACE_PROJECT` must be replaced (or injected) before the first real deploy.
+The staging workflow injects the SHA tags with `kustomize edit set image`; do not commit a staging project ID into the overlay.
 
 ## 6. How the pipeline applies it (`.github/workflows/_deploy-env.yml`)
 
-1. **Authenticate** to Google Cloud with Workload Identity Federation (the deploy service account is usable only from `master`).
-2. **Terraform apply** for the environment (GKE Autopilot cluster, Cloudflare WAF/DNS).
-3. **`get-gke-credentials`** points `kubectl` at `cuesync-<env>`.
-4. **`kustomize edit set image`** in the overlay: `sync-service=<registry>/sync-service:<git sha>` (and ranking). Immutable tags, never `latest`.
-5. **`kubectl apply -k infra/k8s/overlays/<env>`**.
-6. **Wait and roll back:** for each Deployment `kubectl rollout status --timeout=300s`; if it fails, `kubectl rollout undo` and the job fails.
-7. Then the edge Worker and the PWA are deployed (outside Kubernetes).
+1. **Authenticate** to Google Cloud with staging Workload Identity Federation.
+2. **Terraform plan and apply** the staging environment. This is a cloud-side change and must be explicitly authorized by the operator.
+3. **`get-gke-credentials`** points `kubectl` at `cuesync-staging`.
+4. Create the runtime ConfigMap and secret from GitHub staging values, then annotate the comptoir Kubernetes service account for Cloud SQL Workload Identity.
+5. **`kustomize edit set image`** injects this commit's SHA for all four images. Immutable tags, never `latest`.
+6. Delete the prior migration Job, apply the overlay, and wait for `comptoir-migrations` to complete before checking Deployment rollouts.
+7. Then deploy the staging Worker and PWA outside Kubernetes.
 
 Why rollbacks are safe: `maxUnavailable: 0` + readiness means a bad version never replaces a good one, so by the time the
 timeout fires, users are still on the old pods; `undo` just removes the failed ReplicaSet's pods.
 
 Limits of this rollback: `rollout undo` reverts the **pod template** only. It does not revert Services, HPAs, NetworkPolicies, or
-database migrations. A TODO in the workflow reserves a step for running SQL migrations as a Job **before** applying - follow
-expand/contract migrations so that the previous version still works with the new schema.
+database migrations. The migration Job is separate and runs before rollout; follow expand/contract migrations so that the previous
+version still works with the new schema.
 
 ## 7. Gaps and things to know (honest list)
 
-1. **No Ingress / Gateway object** in `base`. Services are `ClusterIP`, and the edge Worker's `ORIGIN_URL` must reach them through
-   *something* (a Gateway/Ingress/LoadBalancer in the `ingress` namespace the NetworkPolicy expects). That component is not written yet.
-2. **`cuesync-secrets` for staging/production is not in git** (correct) and must be created by hand or by External Secrets; the first deploy fails without it.
-3. **HPA vs hard-coded replicas:** `replicas` in the Deployment/overlays is re-applied on every deploy and fights the HPA. Consider removing it once the HPA owns the count.
-4. **`ranking-service` lacks `topologySpreadConstraints`**, unlike `sync-service`.
-5. **No egress NetworkPolicy;** all outbound traffic is allowed.
-6. **Go graceful shutdown caveat (code, not YAML):** in `services/ranking-service/main.go`, `ListenAndServe` returns `ErrServerClosed` as soon as `Shutdown` is called, and `main` then returns, so the process can exit before in-flight requests drain. Fix by waiting for the shutdown goroutine (a `done` channel) before `main` returns.
-7. **`/readyz` always returns ready** in both services; add a dependency check once PostgreSQL is wired in (but keep `/healthz` independent of it).
-8. **kind and NetworkPolicy / metrics:** older kindnet may not enforce policies, and `metrics-server` is not installed (labs explain both).
-9. **Autopilot may round up your resource requests** and bills by them; the tiny `50m/32Mi` ranking-service values may be raised.
-10. **Single-zone assumptions:** the spread key is the hostname; add a zone-level spread for multi-zone production.
-11. **Placeholders** (`REPLACE_PROJECT`, `cuesync.app` domains) must be replaced before deploying.
+1. **Not deployed or cluster-validated:** manifests have not been applied to a real cluster. Render both Kustomize overlays and smoke-test the complete path before relying on them.
+2. **Staging secrets and bootstrap:** GitHub Actions creates Kubernetes runtime config and secret objects from the `staging` Environment. Before the first deploy, create the isolated GCP project, IAM/WIF identities, state bucket and GitHub variables/secrets described in [`05-cicd.md`](05-cicd.md).
+3. **Staging hostname prerequisites:** Terraform provisions the API and origin DNS, but the Cloudflare Pages project and `staging.cuesync.app` custom domain require separate Pages setup.
+4. **Comptoir data is one JSONB aggregate.** PostgreSQL row locking prevents lost updates across replicas, but serializes writes and is not the normalized RLS multi-tenant model.
+5. **HPA vs hard-coded replicas:** the overlay may re-apply desired replicas and contend with HPA ownership. Verify autoscaling behavior on the target GKE release.
+6. **No egress NetworkPolicy:** outbound pod traffic is currently allowed.
+7. **Autopilot may raise resource requests** and bill based on the adjusted values; confirm actual minimums and cost before a staging apply.
+8. **No production deployment in the current workflow.** This project setup is staging-only and does not authorize applying Terraform.

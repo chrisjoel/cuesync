@@ -2,12 +2,20 @@ name: CueSync CI/CD
 
 # Default branch of this repository is `master`.
 #   Pull request -> quality gates + build + preview
-#   Push to master -> quality gates + build -> deploy staging -> smoke test -> release -> deploy production (manual approval)
+#   Push to master -> quality gates + build
+#   Manual workflow dispatch from master + explicit confirmation -> staging deploy only
 on:
   pull_request:
     branches: [master]
   push:
     branches: [master]
+  workflow_dispatch:
+    inputs:
+      confirm_staging_deploy:
+        description: "Confirm applying Terraform and deploying this commit to staging"
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: cuesync-${{ github.ref }}
@@ -19,7 +27,6 @@ permissions:
 env:
   NODE_VERSION: "22"
   PNPM_VERSION: "10.28.0"
-  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cuesync
 
 jobs:
   # ───────────── 1. LINT & STATIC ANALYSIS ─────────────
@@ -44,7 +51,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: aquasecurity/trivy-action@0.28.0 # pin to a commit SHA before going to production
+      - uses: aquasecurity/trivy-action@v0.28.0
         with:
           scan-type: fs
           severity: CRITICAL,HIGH
@@ -63,8 +70,17 @@ jobs:
         ports: ["6379:6379"]
         options: >-
           --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: cuesync-test-only
+          POSTGRES_DB: cuesync_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cuesync_test" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       REDIS_URL: redis://127.0.0.1:6379
+      COMPTOIR_TEST_DATABASE_URL: postgres://postgres:cuesync-test-only@127.0.0.1:5432/cuesync_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -124,24 +140,26 @@ jobs:
         working-directory: infra/terraform
       - name: Validate each environment (no backend, no credentials needed)
         run: |
-          for env in staging production; do
-            (cd infra/terraform/envs/$env && terraform init -backend=false -input=false && terraform validate)
-          done
-      - uses: aquasecurity/trivy-action@0.28.0
+          terraform -chdir=infra/terraform/envs/staging init -backend=false -input=false
+          terraform -chdir=infra/terraform/envs/staging validate
+      - uses: aquasecurity/trivy-action@v0.28.0
         with: { scan-type: config, scan-ref: infra, severity: CRITICAL,HIGH, exit-code: "1" }
 
   # ───────────── 4a. BUILD AND SCAN IMAGES ─────────────
   build-images:
     name: Build and scan ${{ matrix.service }}
     # Master only. A pull request (including a fork) must not receive registry credentials.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_staging_deploy && github.ref == 'refs/heads/master'
     needs: [quality, test, secrets-and-deps, iac-validate]
     runs-on: ubuntu-latest
+    environment: staging
     permissions: { contents: read, id-token: write }
+    env:
+      REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cuesync
     strategy:
       fail-fast: false
       matrix:
-        service: [sync-service, ranking-service, tournament-service]
+        service: [sync-service, ranking-service, tournament-service, comptoir]
     steps:
       - uses: actions/checkout@v4
       - uses: google-github-actions/auth@v2
@@ -158,7 +176,7 @@ jobs:
           tags: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ matrix.service }}:${{ github.sha }}
           severity: CRITICAL
@@ -193,51 +211,23 @@ jobs:
   # ───────────── 4c. STAGING -> RELEASE -> PRODUCTION (master only) ─────────────
   deploy-staging:
     name: Deploy to staging
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_staging_deploy
     needs: [build-images, build-web]
     uses: ./.github/workflows/_deploy-env.yml
     with:
-      environment: staging
       sha: ${{ github.sha }}
     secrets: inherit
     permissions: { contents: read, id-token: write }
 
   smoke-staging:
     name: Smoke test staging
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_staging_deploy
     needs: deploy-staging
     runs-on: ubuntu-latest
     steps:
       - name: Edge answers and the API origin is NOT reachable without the gateway
         run: |
           curl --fail --silent --show-error --retry 5 --retry-delay 5 https://staging.cuesync.app/ -o /dev/null
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://api-staging.cuesync.app/v1/sync/batch -X POST)
-          test "$code" = "401" || { echo "expected 401 without a token, got $code"; exit 1; }
-
-  release:
-    name: Semantic release
-    needs: smoke-staging
-    runs-on: ubuntu-latest
-    permissions: { contents: write, issues: write, pull-requests: write }
-    outputs:
-      published: ${{ steps.semrel.outputs.new_release_published }}
-      version: ${{ steps.semrel.outputs.new_release_version }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0, persist-credentials: false }
-      - uses: actions/setup-node@v4
-        with: { node-version: "${{ env.NODE_VERSION }}" }
-      - id: semrel
-        uses: cycjimmy/semantic-release-action@v4
-        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" } # rules in .releaserc.json (branch: master)
-
-  deploy-production:
-    name: Deploy to production
-    # A release is created only when commits since the last one contain feat:/fix:/perf: (Conventional Commits).
-    if: needs.release.outputs.published == 'true'
-    needs: release
-    uses: ./.github/workflows/_deploy-env.yml
-    with:
-      environment: production # GitHub Environment "production" => required reviewer = manual approval
-      sha: ${{ github.sha }}
-    secrets: inherit
-    permissions: { contents: read, id-token: write }
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 https://api-staging.cuesync.app/produit/public/salles -o /dev/null
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://origin-api-staging.cuesync.app/comptes -X POST)
+          test "$code" = "401" || { echo "expected origin to reject an untrusted request with 401, got $code"; exit 1; }

@@ -43,7 +43,7 @@ interface SessionRec {
   createdAt: number;
 }
 
-interface FileShape {
+export interface ComptoirState {
   accounts: AccountRec[];
   sessions: SessionRec[];
   book: Book;
@@ -76,31 +76,52 @@ function fail(status: number, message: string): Result<never> {
 }
 
 export class ComptoirStore {
-  private accounts: AccountRec[] = [];
-  private sessions: SessionRec[] = [];
-  private book: Book = emptyBook();
+  protected accounts: AccountRec[] = [];
+  protected sessions: SessionRec[] = [];
+  protected book: Book = emptyBook();
 
   constructor(private readonly file?: string) {}
 
   async load(): Promise<void> {
     if (!this.file) return;
     try {
-      const parsed = JSON.parse(await readFile(this.file, 'utf8')) as FileShape;
+      const parsed = JSON.parse(await readFile(this.file, 'utf8')) as ComptoirState;
       this.accounts = parsed.accounts ?? [];
       this.sessions = parsed.sessions ?? [];
       this.book = parsed.book ?? emptyBook();
-    } catch {
-      /* first run */
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
     }
   }
 
-  private async save(): Promise<void> {
+  protected async save(): Promise<void> {
     if (!this.file) return;
     await mkdir(dirname(this.file), { recursive: true });
     const tmp = `${this.file}.tmp`;
-    const payload: FileShape = { accounts: this.accounts, sessions: this.sessions, book: this.book };
+    const payload = this.exportState();
     await writeFile(tmp, JSON.stringify(payload));
     await rename(tmp, this.file);
+  }
+
+  exportState(): ComptoirState {
+    return { accounts: this.accounts, sessions: this.sessions, book: this.book };
+  }
+
+  protected importState(state: ComptoirState): void {
+    this.accounts = state.accounts;
+    this.sessions = state.sessions;
+    this.book = state.book;
+  }
+
+  async beginRequest(_requestId: string): Promise<void> {}
+
+  async commitRequest(_requestId: string): Promise<void> {}
+
+  async rollbackRequest(_requestId: string): Promise<void> {}
+
+  async ready(): Promise<boolean> {
+    return true;
   }
 
   private touch(): void {
@@ -141,7 +162,9 @@ export class ComptoirStore {
       },
       loyalty,
       activeTables,
-      relatedVenues: this.book.venues.filter((item) => venueIds.has(item.id)).map((item) => ({ ...item, sample: false })),
+      relatedVenues: this.book.venues
+        .filter((item) => venueIds.has(item.id))
+        .map((item) => ({ ...item, sample: false })),
       cahier: account.venueId ? hallView(this.book, account.venueId, account.playerId) : null,
     };
   }
@@ -232,10 +255,7 @@ export class ComptoirStore {
     return publicBoard(this.book, code);
   }
 
-  async createHall(
-    account: AccountRec,
-    input: Parameters<typeof createVenue>[2],
-  ): Promise<Result<Me>> {
+  async createHall(account: AccountRec, input: Parameters<typeof createVenue>[2]): Promise<Result<Me>> {
     if (account.venueId) return fail(409, 'Ce compte a déjà une salle.');
     const created = createVenue(this.book, account.id, input);
     if (!created.ok) return fail(400, created.message);
@@ -328,12 +348,7 @@ export class ComptoirStore {
     return { ok: true, value: this.me(account) };
   }
 
-  async prolong(
-    account: AccountRec,
-    venueId: string,
-    tableId: string,
-    payment: Pay,
-  ): Promise<Result<Me>> {
+  async prolong(account: AccountRec, venueId: string, tableId: string, payment: Pay): Promise<Result<Me>> {
     if (!this.owned(account, venueId)) return fail(404, 'Salle introuvable.');
     const extended = extendTime(this.book, venueId, tableId, payment);
     if (!extended.ok) return fail(409, extended.message);

@@ -110,6 +110,45 @@ describe('buildUpstreamRequest (trust boundary)', () => {
     expect(up.headers.get('x-tenant-id')).toBeNull();
     expect(up.headers.get('x-origin-secret')).toBe('origin-secret');
   });
+
+  it('strips /produit before forwarding and adds only the trusted origin secret', () => {
+    const request = new Request('https://edge/produit/comptes', {
+      method: 'POST',
+      headers: { 'x-tenant-id': 'forged', 'x-origin-secret': 'forged' },
+      body: '{"phone":"677900001"}',
+    });
+    const upstream = buildUpstreamRequest(request, env, null, '/comptes');
+    expect(upstream.url).toBe('https://origin.internal/comptes');
+    expect(upstream.headers.get('x-tenant-id')).toBeNull();
+    expect(upstream.headers.get('x-origin-secret')).toBe('origin-secret');
+  });
+
+  it('routes product APIs without requiring the separate JWT identity provider', async () => {
+    const calls: Request[] = [];
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      calls.push(input instanceof Request ? input : new Request(input));
+      return Response.json({ ok: true });
+    };
+    try {
+      const envWithRateLimit = {
+        ...env,
+        RATE_LIMITER: { limit: async () => ({ success: true }) },
+      } as unknown as Env;
+      const response = await route(
+        new Request('https://edge/produit/comptes', {
+          method: 'POST',
+          body: '{"phone":"677900001"}',
+        }),
+        envWithRateLimit,
+      );
+      expect(response.status).toBe(200);
+      expect(calls[0]?.url).toBe('https://origin.internal/comptes');
+      expect(calls[0]?.headers.get('x-origin-secret')).toBe('origin-secret');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
 
 describe('QueueRoom state machine', () => {

@@ -8,7 +8,7 @@ and what is still simulated.
 > **Honest status.** Everything below was run and passed in the build environment (Linux): the stack boots, an 8-step
 > API smoke test passes through the real gateway, and a real Chromium browser test (offline check-in included) passes.
 > **Not tried on your Windows machine yet** - expect small path/shell surprises and tell me the exact error.
-> Payments are simulated; data lives in memory (resets on restart) unless noted.
+> Payments are simulated. The local `pnpm dev:stack` uses a JSON comptoir store; Docker Compose and Kubernetes use PostgreSQL. Staging has not been provisioned or smoke-tested yet.
 > The Chromium check mentioned here targeted the older English queue screen. The current `apps/web` screen is the French hall app, and `scripts/e2e-browser.mjs` still looks for "Check in".
 
 ## 1. The picture
@@ -50,11 +50,34 @@ pnpm --filter @cuesync/venue-screen dev  # terminal 3: staff/TV http://localhost
 ```
 
 Wait for `Ready on http://127.0.0.1:8787` in terminal 1. First run generates `apps/edge-gateway/.dev.vars` (git-ignored) with a random secret.
-The same command starts **comptoir** on `http://127.0.0.1:8790`. The French app proxies `/produit` to it. That is the path for a phone account, a hall card, a ticket, and a bracket link. It is a local JSON file, not a production deploy.
+The same command starts **comptoir** on `http://127.0.0.1:8790`. The French app proxies `/produit` to it. That is the path for a phone account, a hall card, a ticket, and a bracket link. The developer stack uses an ignored local JSON store; Compose and Kubernetes use PostgreSQL as described below.
 Staff login for the TV screen: `staff` / `staff-pass-123`. French app accounts are a Cameroon phone (`6` plus 8 digits) and a password of at least 8 characters. One phone opens both the player space and the hall space.
 
 Real Redis (optional): `docker compose up -d redis`, then `REDIS_URL=redis://127.0.0.1:6379 pnpm dev:stack`.
 Without it the leaderboard logs a warning and uses memory.
+
+For a persistent local app instead of the developer stack, use Docker Compose from the repository root:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:5173/#autour. Compose starts PostgreSQL, runs the comptoir migrations, then starts the comptoir and web app. State persists in the `postgres-data` volume. This is local-only; its credentials and origin secret are intentionally development defaults.
+
+For Kind on Windows, run `.\scripts\kind-up.ps1`. It builds and loads the Kubernetes service images, applies the local PostgreSQL overlay, waits for migrations and rollouts. In another terminal, port-forward the comptoir and run Vite:
+
+```powershell
+kubectl -n cuesync port-forward svc/comptoir 8790:80
+```
+
+Then in a third terminal set the local origin secret and start Vite:
+
+```powershell
+$env:COMPTOIR_ORIGIN_SHARED_SECRET = 'local-dev-secret'
+pnpm --filter @cuesync/web dev
+```
+
+Open http://localhost:5173/#autour. Stop the port-forward and cluster when finished. Staging deployment steps and prerequisites are in [`05-cicd.md`](05-cicd.md); no staging resources are created by these local commands.
 
 Local metrics, logs, and alerts (separate compose file): `docker compose -f docker-compose.observability.yml up -d`.
 How to read a log line and where an alert shows up: [`docs/05-cicd.md`](05-cicd.md) section 8.
@@ -83,10 +106,12 @@ re-render that erased the score input). Lesson: **test the seams**, not only the
 
 ## 5. Known limits (on purpose, for the MVP)
 
-- In-memory stores: tickets, users, queue history reset on restart (the dev Durable Object state persists in `.wrangler/`).
+- The developer stack's comptoir data is local JSON; Compose/Kind use PostgreSQL for comptoir state. The live queue uses a Durable Object locally and its development state persists in `.wrangler/`.
+- The comptoir PostgreSQL adapter serializes all requests against one JSONB aggregate row. It is suitable for a low-volume MVP, not normalized tenant/RLS isolation or high write volume.
 - Payments are simulated (`payment.provider = "simulated"`). Match logging, Elo and tournaments are not wired into the apps yet.
 - `/internal/*` on the gateway must never be exposed by a production ingress; it is protected by the shared secret only.
-- No PostgreSQL in the running path yet (schema + RLS tests exist; see `docs/06`).
+- The current staging ingress routes to the French comptoir API only. The other platform `/v1/*` services are not all routed through this ingress yet.
+- Staging, Slack alert delivery, Cloud SQL backups and browser CORS against the deployed Pages domain remain unverified until the isolated staging environment is provisioned.
 
 ## 6. Troubleshooting
 

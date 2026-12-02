@@ -2,6 +2,9 @@ import type { Plugin } from 'vite';
 import { defineConfig } from 'vite';
 import { fecabiNewsResponse } from '../edge-gateway/src/fecabi';
 
+const comptoirTarget = process.env.COMPTOIR_URL ?? 'http://127.0.0.1:8790';
+const comptoirOriginSecret = process.env.COMPTOIR_ORIGIN_SHARED_SECRET;
+
 const FECABI_DOWN =
   'Les derniers articles sont sur fecabi.org. Les annonces ci-dessous sont celles déjà enregistrées. Le bouton ouvre le site.';
 
@@ -80,8 +83,9 @@ export default defineConfig({
         rewrite: (p) => p.replace(/^\/auth/, ''),
       },
       '/produit': {
-        target: 'http://127.0.0.1:8790',
+        target: comptoirTarget,
         changeOrigin: true,
+        ...(comptoirOriginSecret ? { headers: { 'x-origin-secret': comptoirOriginSecret } } : {}),
         rewrite: (p) => p.replace(/^\/produit/, ''),
       },
     },

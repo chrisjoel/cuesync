@@ -197,7 +197,11 @@ function sessionControls(db: Db, actions: Actions, hallLink: boolean): HTMLEleme
     { class: 'session' },
     el('span', { class: 'session-name' }, accountTitle(db, account)),
     hallLink
-      ? el('button', { class: 'btn text', type: 'button', onclick: () => actions.go('#gestion/caisse') }, 'Espace salle')
+      ? el(
+          'button',
+          { class: 'btn text', type: 'button', onclick: () => actions.go('#gestion/caisse') },
+          'Espace salle',
+        )
       : null,
     el('button', { class: 'btn text', type: 'button', onclick: () => actions.signOut() }, 'Quitter'),
   );
@@ -207,7 +211,12 @@ function playerTop(db: Db, actions: Actions): HTMLElement {
   return el(
     'div',
     { class: 'top' },
-    el('div', { class: 'brandline' }, el('div', { class: 'brand' }, 'CueSync'), el('span', { class: 'role' }, 'Joueur')),
+    el(
+      'div',
+      { class: 'brandline' },
+      el('div', { class: 'brand' }, 'CueSync'),
+      el('span', { class: 'role' }, 'Joueur'),
+    ),
     sessionControls(db, actions, true),
   );
 }
@@ -216,12 +225,21 @@ function deskTop(db: Db, actions: Actions): HTMLElement {
   return el(
     'div',
     { class: 'top' },
-    el('div', { class: 'brandline' }, el('div', { class: 'brand' }, 'CueSync'), el('span', { class: 'role' }, 'Salle')),
+    el(
+      'div',
+      { class: 'brandline' },
+      el('div', { class: 'brand' }, 'CueSync'),
+      el('span', { class: 'role' }, 'Salle'),
+    ),
     el(
       'div',
       { class: 'top-actions' },
       sessionControls(db, actions, false),
-      el('button', { class: 'btn text', type: 'button', onclick: () => actions.go('#autour') }, 'Espace joueur'),
+      el(
+        'button',
+        { class: 'btn text', type: 'button', onclick: () => actions.go('#autour') },
+        'Espace joueur',
+      ),
     ),
   );
 }
@@ -308,7 +326,11 @@ function compteScreen(db: Db, actions: Actions): HTMLElement {
           minlength: '8',
         }),
       ),
-      el('button', { class: 'btn primary block', type: 'submit' }, compteIntent === 'create' ? 'Créer un compte' : 'Se connecter'),
+      el(
+        'button',
+        { class: 'btn primary block', type: 'submit' },
+        compteIntent === 'create' ? 'Créer un compte' : 'Se connecter',
+      ),
     ),
   );
 }
@@ -326,13 +348,18 @@ async function submitCompte(
     return;
   }
   try {
-    const session = intent === 'create' ? await registerAccount(phone, password) : await loginAccount(phone, password);
+    const session =
+      intent === 'create' ? await registerAccount(phone, password) : await loginAccount(phone, password);
     writeToken(session.token);
     applyMe(db, session);
     actions.signIn(session.account);
     actions.go('#profil');
   } catch (error) {
-    actions.flash(error instanceof ApiError ? error.message : 'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.');
+    actions.flash(
+      error instanceof ApiError
+        ? error.message
+        : 'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.',
+    );
   }
 }
 
@@ -350,11 +377,12 @@ function priceNode(amount: number, detail: string, accent: boolean): HTMLElement
 }
 
 function priceDetail(table: Table): string {
-  return table.dimension === 'NORMAL' ? `FCFA · ${table.unitQuantity} parties` : `FCFA · ${table.unitQuantity} min`;
+  return table.dimension === 'NORMAL'
+    ? `FCFA · ${table.unitQuantity} parties`
+    : `FCFA · ${table.unitQuantity} min`;
 }
 
-const APPROX =
-  'Position approximative, jusqu’à ce que le navigateur autorise la localisation.';
+const APPROX = 'Position approximative, jusqu’à ce que le navigateur autorise la localisation.';
 
 function kmLabel(km: number): string {
   return `${km.toFixed(1).replace('.', ',')} km`;
@@ -369,8 +397,7 @@ function freeCount(n: number): string {
   return `${n} ${n === 1 ? 'libre' : 'libres'}`;
 }
 
-const OCCUPANCY =
-  'Nombre de tables libres enregistré par la salle. Ce n’est pas un capteur.';
+const OCCUPANCY = 'Nombre de tables libres enregistré par la salle. Ce n’est pas un capteur.';
 
 function catalogLine(actions: Actions): HTMLElement | null {
   if (!actions.catalogOffline) return null;
@@ -386,7 +413,9 @@ function catalogLine(actions: Actions): HTMLElement | null {
 function hallMatches(venue: Venue, raw: string): boolean {
   const q = raw.trim().toLocaleLowerCase('fr');
   if (!q) return true;
-  return [venue.name, venue.neighborhood, venue.city].some((part) => part.toLocaleLowerCase('fr').includes(q));
+  return [venue.name, venue.neighborhood, venue.city].some((part) =>
+    part.toLocaleLowerCase('fr').includes(q),
+  );
 }
 
 function listedVenues(db: Db, actions: Actions): Venue[] {
@@ -447,7 +476,11 @@ function around(db: Db, actions: Actions): HTMLElement {
           { class: 'card' },
           el('p', {}, 'Aucune salle enregistrée.'),
           el('p', { class: 'fine' }, 'Elles apparaîtront ici dès qu’une salle réelle est ajoutée.'),
-          el('button', { class: 'btn line', type: 'button', onclick: () => actions.go('#tableau') }, 'Voir les tableaux'),
+          el(
+            'button',
+            { class: 'btn line', type: 'button', onclick: () => actions.go('#tableau') },
+            'Voir les tableaux',
+          ),
         )
       : null,
     searching && !venues.length ? el('p', { class: 'fine' }, 'Aucune salle pour cette recherche.') : null,
@@ -464,12 +497,7 @@ function around(db: Db, actions: Actions): HTMLElement {
         return el(
           'button',
           { class: 'hall', type: 'button', onclick: () => actions.go(`#salle/${venue.id}`) },
-          el(
-            'div',
-            { class: 'row' },
-            hallName(venue.name),
-            el('span', { class: 'dist tnum' }, kmLabel(km)),
-          ),
+          el('div', { class: 'row' }, hallName(venue.name), el('span', { class: 'dist tnum' }, kmLabel(km))),
           venue.sample ? el('p', { class: 'sample' }, 'Exemple') : null,
           el('p', { class: 'meta' }, `${venue.neighborhood} · ${venue.city}`),
           el('p', { class: 'meta' }, venue.hours),
@@ -477,7 +505,12 @@ function around(db: Db, actions: Actions): HTMLElement {
           el(
             'div',
             { class: 'facts' },
-            el('div', {}, el('p', { class: 'meta with-ico' }, icon('ball'), 'Normales'), el('b', {}, freeCount(freeN))),
+            el(
+              'div',
+              {},
+              el('p', { class: 'meta with-ico' }, icon('ball'), 'Normales'),
+              el('b', {}, freeCount(freeN)),
+            ),
             el(
               'div',
               { class: 'right' },
@@ -502,7 +535,11 @@ function venueCard(db: Db, id: string, actions: Actions): HTMLElement {
       el('button', { class: 'back', type: 'button', onclick: () => actions.go('#autour') }, '‹ Retour'),
       el('h1', {}, 'Salle introuvable'),
       el('p', { class: 'fine' }, 'Cette salle n’est pas dans la liste.'),
-      el('button', { class: 'btn line', type: 'button', onclick: () => actions.go('#autour') }, 'Voir les salles'),
+      el(
+        'button',
+        { class: 'btn line', type: 'button', onclick: () => actions.go('#autour') },
+        'Voir les salles',
+      ),
     );
   }
   const tables = db.tables.filter((t) => t.venueId === id);
@@ -520,16 +557,14 @@ function venueCard(db: Db, id: string, actions: Actions): HTMLElement {
     el('h1', {}, venue.name),
     catalogLine(actions),
     venue.sample ? el('p', { class: 'sample' }, 'Exemple') : null,
-    venue.geoFallback ? el('p', { class: 'fine' }, 'Coordonnées non saisies. La distance part de Yaoundé.') : null,
+    venue.geoFallback
+      ? el('p', { class: 'fine' }, 'Coordonnées non saisies. La distance part de Yaoundé.')
+      : null,
     el('p', { class: 'fine' }, `${venue.neighborhood}, ${venue.city} · ${venue.region}`),
     el('p', { class: 'meta' }, venue.hours),
     address ? el('p', {}, address) : null,
     el('p', { class: 'pitch' }, presentationLine(venue)),
-    phone
-      ? call
-        ? el('a', { class: 'ext', href: call }, `Appeler ${phone}`)
-        : el('p', {}, phone)
-      : null,
+    phone ? (call ? el('a', { class: 'ext', href: call }, `Appeler ${phone}`) : el('p', {}, phone)) : null,
     el('p', {}, `Fidélité : ${venue.loyaltyThreshold} tickets achetés = 1 ticket offert.`),
     el(
       'div',
@@ -547,7 +582,12 @@ function venueCard(db: Db, id: string, actions: Actions): HTMLElement {
             el(
               'div',
               { class: 'table-line' },
-              el('span', { class: 'who' }, icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'), table.name),
+              el(
+                'span',
+                { class: 'who' },
+                icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'),
+                table.name,
+              ),
               el('span', { class: table.expiresAt ? 'status tnum' : 'status' }, statusLabel(table)),
             ),
           ),
@@ -610,7 +650,8 @@ function venueCard(db: Db, id: string, actions: Actions): HTMLElement {
 function statusLabel(table: Table): string {
   if (table.status === 'FREE') return 'Libre';
   if (table.status === 'TOURNAMENT') return 'Tournoi';
-  if (table.status === 'ENDING_SOON' && table.expiresAt) return `Bientôt finie · ${moneyClock(table.expiresAt - Date.now())}`;
+  if (table.status === 'ENDING_SOON' && table.expiresAt)
+    return `Bientôt finie · ${moneyClock(table.expiresAt - Date.now())}`;
   if (table.remainingGames != null) return `Occupée · ${table.remainingGames} parties`;
   if (table.expiresAt) return `Occupée · ${moneyClock(table.expiresAt - Date.now())}`;
   return 'Occupée';
@@ -620,12 +661,7 @@ function profile(db: Db, actions: Actions): HTMLElement {
   const playerId = actions.account?.playerId ?? null;
   const player = playerId ? db.players.find((p) => p.id === playerId) : undefined;
   if (!player) {
-    return el(
-      'div',
-      {},
-      el('h1', {}, 'Profil'),
-      el('p', { class: 'fine' }, 'Aucun joueur lié à ce compte.'),
-    );
+    return el('div', {}, el('h1', {}, 'Profil'), el('p', { class: 'fine' }, 'Aucun joueur lié à ce compte.'));
   }
   const active = db.tables.filter((t) => t.playerId === player.id && t.status !== 'FREE');
   const loyalties = db.loyalty.filter((l) => l.playerId === player.id);
@@ -652,28 +688,37 @@ function profile(db: Db, actions: Actions): HTMLElement {
       { class: 'identity tnum' },
       [player.fullName, phoneText, player.city, player.region].filter((part) => part.trim()).join(' · '),
     ),
-    el('section', { class: 'section' }, el('h2', {}, 'Table en cours'), active.length
-      ? el(
-          'div',
-          { class: 'stack' },
-          ...active.map((t) => {
-            const venue = db.venues.find((v) => v.id === t.venueId);
-            return el(
-              'article',
-              {},
-              el('p', { class: 'active-name' }, t.name),
-              el('p', { class: 'meta' }, `${venue?.name ?? ''} · ${statusLabel(t)}`.replace(/^ · /, '')),
-            );
-          }),
-        )
-      : el('p', { class: 'fine' }, 'Aucun ticket actif.')),
+    el(
+      'section',
+      { class: 'section' },
+      el('h2', {}, 'Table en cours'),
+      active.length
+        ? el(
+            'div',
+            { class: 'stack' },
+            ...active.map((t) => {
+              const venue = db.venues.find((v) => v.id === t.venueId);
+              return el(
+                'article',
+                {},
+                el('p', { class: 'active-name' }, t.name),
+                el('p', { class: 'meta' }, `${venue?.name ?? ''} · ${statusLabel(t)}`.replace(/^ · /, '')),
+              );
+            }),
+          )
+        : el('p', { class: 'fine' }, 'Aucun ticket actif.'),
+    ),
     el(
       'section',
       { class: 'section' },
       el('h2', {}, 'Fidélité'),
       loyalties.length
         ? null
-        : el('p', { class: 'fine' }, 'Pas encore de ticket. La fidélité commence au premier ticket acheté en salle.'),
+        : el(
+            'p',
+            { class: 'fine' },
+            'Pas encore de ticket. La fidélité commence au premier ticket acheté en salle.',
+          ),
       ...loyalties.map((l, index) => {
         const venue = db.venues.find((v) => v.id === l.venueId);
         const threshold = venue?.loyaltyThreshold ?? 10;
@@ -691,7 +736,11 @@ function profile(db: Db, actions: Actions): HTMLElement {
               String(l.ticketsCount),
               el('span', { class: 'muted' }, ` / ${threshold}`),
             ),
-            el('p', { class: 'meta' }, l.rewardsAvailable === 1 ? '1 ticket offert' : `${l.rewardsAvailable} tickets offerts`),
+            el(
+              'p',
+              { class: 'meta' },
+              l.rewardsAvailable === 1 ? '1 ticket offert' : `${l.rewardsAvailable} tickets offerts`,
+            ),
           ),
           el('div', { class: 'gauge', 'aria-hidden': 'true' }, el('span', { style: `width:${width}%` })),
         );
@@ -709,7 +758,11 @@ function profile(db: Db, actions: Actions): HTMLElement {
         ...(['salle', 'region', 'national'] as const).map((id) =>
           el(
             'button',
-            { class: actions.rank === id ? 'chip on' : 'chip', type: 'button', onclick: () => actions.setRank(id) },
+            {
+              class: actions.rank === id ? 'chip on' : 'chip',
+              type: 'button',
+              onclick: () => actions.setRank(id),
+            },
             id === 'salle' ? 'Salle' : id === 'region' ? 'Région' : 'National',
           ),
         ),
@@ -865,12 +918,20 @@ function tableau(db: Db, code: string | null, actions: Actions): HTMLElement {
       'div',
       {},
       el('h1', {}, 'Tableaux'),
-      el('p', { class: 'fine' }, 'Élimination directe. Vous suivez les matchs. Vous ne pouvez pas les modifier.'),
+      el(
+        'p',
+        { class: 'fine' },
+        'Élimination directe. Vous suivez les matchs. Vous ne pouvez pas les modifier.',
+      ),
       el(
         'div',
         { class: 'card' },
         el('p', {}, 'Ouvrez le lien donné par la salle.'),
-        el('p', { class: 'fine' }, 'L’adresse ne contient pas de numéro de téléphone. Le classement affiché est celui de la salle, et il n’est pas officiel.'),
+        el(
+          'p',
+          { class: 'fine' },
+          'L’adresse ne contient pas de numéro de téléphone. Le classement affiché est celui de la salle, et il n’est pas officiel.',
+        ),
       ),
     );
   }
@@ -898,20 +959,29 @@ function tableau(db: Db, code: string | null, actions: Actions): HTMLElement {
   });
   const state = board.tournament.status === 'COMPLETED' ? 'Terminé' : 'En cours';
   const totals = new Map<string, number>();
-  for (const score of board.scores) totals.set(score.playerId, (totals.get(score.playerId) ?? 0) + score.points);
+  for (const score of board.scores)
+    totals.set(score.playerId, (totals.get(score.playerId) ?? 0) + score.points);
   const ranks = [...totals.entries()].sort((a, b) => b[1] - a[1]);
   return el(
     'div',
     {},
     el('h1', {}, 'Tableaux'),
     actions.boardOffline ? el('p', { class: 'fine' }, 'Hors ligne. Ce tableau peut être ancien.') : null,
-    el('p', { class: 'fine' }, 'Élimination directe. Vous suivez les matchs. Vous ne pouvez pas les modifier.'),
+    el(
+      'p',
+      { class: 'fine' },
+      'Élimination directe. Vous suivez les matchs. Vous ne pouvez pas les modifier.',
+    ),
     el(
       'article',
       { class: 'poster' },
       el('p', { class: 'poster-kicker' }, 'Élimination directe'),
       el('h2', {}, board.tournament.title),
-      el('p', { class: 'meta' }, [board.venueName, board.tournament.startDate, state].filter(Boolean).join(' · ')),
+      el(
+        'p',
+        { class: 'meta' },
+        [board.venueName, board.tournament.startDate, state].filter(Boolean).join(' · '),
+      ),
       el('p', { class: 'fine' }, `${players} ${players === 1 ? 'joueur' : 'joueurs'}`),
       bracketTree(db, board.matches, false, () => undefined),
       el(
@@ -930,7 +1000,11 @@ function tableau(db: Db, code: string | null, actions: Actions): HTMLElement {
             'div',
             {},
             ...ranks.map(([playerId, points], index) =>
-              el('p', { class: 'rankline tnum' }, `#${index + 1} · ${playerName(db, playerId)} · ${points} pts`),
+              el(
+                'p',
+                { class: 'rankline tnum' },
+                `#${index + 1} · ${playerName(db, playerId)} · ${points} pts`,
+              ),
             ),
           )
         : el('p', { class: 'fine' }, 'Pas encore de points cette saison.'),
@@ -946,7 +1020,9 @@ async function savePlayer(
 ): Promise<void> {
   const token = readToken();
   if (!token) {
-    actions.flash('Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.');
+    actions.flash(
+      'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.',
+    );
     return;
   }
   try {
@@ -955,12 +1031,17 @@ async function savePlayer(
     actions.flash(patch.fecabiLicense != null ? 'Numéro enregistré.' : 'Nom enregistré.', true);
     actions.commit();
   } catch (error) {
-    actions.flash(error instanceof ApiError ? error.message : 'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.');
+    actions.flash(
+      error instanceof ApiError
+        ? error.message
+        : 'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.',
+    );
   }
 }
 
 function playersIn(matches: TMatch[]): number {
-  return new Set(matches.flatMap((m) => [m.player1Id, m.player2Id]).filter((id): id is string => Boolean(id))).size;
+  return new Set(matches.flatMap((m) => [m.player1Id, m.player2Id]).filter((id): id is string => Boolean(id)))
+    .size;
 }
 
 let deskPay: Pay = 'CASH';
@@ -1027,7 +1108,9 @@ async function withMe(
 ): Promise<void> {
   const token = readToken();
   if (!token) {
-    actions.flash('Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.');
+    actions.flash(
+      'Le serveur des comptes est injoignable. Aucun compte partagé n’est ouvert sur cet appareil.',
+    );
     return;
   }
   try {
@@ -1055,7 +1138,8 @@ function loyaltyHint(db: Db, venueId: string): string {
   if (!player) return 'Numéro pas encore vu ici. La vente demande au serveur s’il a un compte.';
   const row = db.loyalty.find((item) => item.venueId === venueId && item.playerId === player.id);
   const rewards = row?.rewardsAvailable ?? 0;
-  if (rewards > 0) return `${player.nickname} · ${rewards === 1 ? '1 ticket offert' : `${rewards} tickets offerts`}.`;
+  if (rewards > 0)
+    return `${player.nickname} · ${rewards === 1 ? '1 ticket offert' : `${rewards} tickets offerts`}.`;
   const count = row?.ticketsCount ?? 0;
   return `${player.nickname} · ${count === 1 ? '1 ticket' : `${count} tickets`} sur la carte.`;
 }
@@ -1098,7 +1182,11 @@ function deskShell(db: Db, tab: DeskTab, actions: Actions, banner: HTMLElement |
     banner,
     venue ? el('p', { class: 'meta desk-venue' }, venue.name) : null,
     deskTabs(tab, actions.go),
-    venue ? deskPage(db, venue, tab, actions) : tab === 'salle' ? deskCreate(db, actions) : deskNeedHall(actions),
+    venue
+      ? deskPage(db, venue, tab, actions)
+      : tab === 'salle'
+        ? deskCreate(db, actions)
+        : deskNeedHall(actions),
   );
 }
 
@@ -1108,7 +1196,11 @@ function deskNeedHall(actions: Actions): HTMLElement {
     {},
     el('h1', {}, 'Salle'),
     el('p', { class: 'fine' }, 'Créez d’abord la fiche de la salle. Elle sera visible dans le catalogue.'),
-    el('button', { class: 'btn primary block', type: 'button', onclick: () => actions.go('#gestion/salle') }, 'Créer la fiche'),
+    el(
+      'button',
+      { class: 'btn primary block', type: 'button', onclick: () => actions.go('#gestion/salle') },
+      'Créer la fiche',
+    ),
   );
 }
 
@@ -1158,7 +1250,8 @@ function deskTill(db: Db, venue: Venue, actions: Actions): HTMLElement {
     }
     const known = knownPlayer(db);
     const before = known
-      ? (db.loyalty.find((row) => row.venueId === venue.id && row.playerId === known.id)?.rewardsAvailable ?? 0)
+      ? (db.loyalty.find((row) => row.venueId === venue.id && row.playerId === known.id)?.rewardsAvailable ??
+        0)
       : 0;
     void withMe(
       db,
@@ -1173,7 +1266,8 @@ function deskTill(db: Db, venue: Venue, actions: Actions): HTMLElement {
     ).then(() => {
       const id = knownPlayer(db)?.id;
       if (!id) return;
-      const after = db.loyalty.find((row) => row.venueId === venue.id && row.playerId === id)?.rewardsAvailable ?? 0;
+      const after =
+        db.loyalty.find((row) => row.venueId === venue.id && row.playerId === id)?.rewardsAvailable ?? 0;
       if (after > before) actions.flash('Encaissé. Un ticket offert est débloqué.', true);
     });
   };
@@ -1181,7 +1275,11 @@ function deskTill(db: Db, venue: Venue, actions: Actions): HTMLElement {
     'div',
     {},
     el('h1', {}, 'Caisse'),
-    el('p', { class: 'fine' }, 'Un paiement, puis un toucher sur la table libre. Les écritures sont celles du serveur : vider cet appareil ne les efface pas.'),
+    el(
+      'p',
+      { class: 'fine' },
+      'Un paiement, puis un toucher sur la table libre. Les écritures sont celles du serveur : vider cet appareil ne les efface pas.',
+    ),
     el(
       'p',
       { class: 'fine' },
@@ -1247,10 +1345,16 @@ function deskTill(db: Db, venue: Venue, actions: Actions): HTMLElement {
                 el(
                   'p',
                   { class: 'meta' },
-                  table.dimension === 'NORMAL' ? `${table.unitQuantity} parties` : `${table.unitQuantity} min`,
+                  table.dimension === 'NORMAL'
+                    ? `${table.unitQuantity} parties`
+                    : `${table.unitQuantity} min`,
                 ),
               ),
-              el('button', { class: 'btn primary block', type: 'button', onclick: () => take(table) }, 'Encaisser'),
+              el(
+                'button',
+                { class: 'btn primary block', type: 'button', onclick: () => take(table) },
+                'Encaisser',
+              ),
             ),
           ),
         )
@@ -1269,7 +1373,12 @@ function deskTill(db: Db, venue: Venue, actions: Actions): HTMLElement {
               el(
                 'div',
                 { class: 'between' },
-                el('span', { class: 'who' }, icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'), table.name),
+                el(
+                  'span',
+                  { class: 'who' },
+                  icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'),
+                  table.name,
+                ),
                 el('span', { class: table.expiresAt ? 'status tnum' : 'status' }, statusLabel(table)),
               ),
               el('p', { class: 'meta' }, playerName(db, table.playerId)),
@@ -1325,7 +1434,11 @@ function periodBlock(title: string, row: ReturnType<typeof totals>): HTMLElement
     el('p', { class: 'kicker' }, title),
     el('b', { class: 'tnum' }, fcfa(sum)),
     sum === 0 ? el('p', { class: 'fine' }, 'Aucune écriture sur cette période.') : null,
-    el('p', { class: 'meta' }, `Normales ${fcfa(row.normal)} · 12 pieds ${fcfa(row.twelve)} · Tournois ${fcfa(row.fees)}`),
+    el(
+      'p',
+      { class: 'meta' },
+      `Normales ${fcfa(row.normal)} · 12 pieds ${fcfa(row.twelve)} · Tournois ${fcfa(row.fees)}`,
+    ),
     el(
       'p',
       { class: 'meta' },
@@ -1366,7 +1479,12 @@ function deskAccounts(db: Db, venue: Venue, actions: Actions): HTMLElement {
       { class: 'fine' },
       'Jour, mois et clôture viennent du serveur. Un autre navigateur de cette salle voit les mêmes écritures. Le CSV reste un fichier texte.',
     ),
-    el('div', { class: 'tiles' }, periodBlock('Aujourd’hui', totals(db, venue.id, dayStart())), periodBlock('Ce mois', totals(db, venue.id, monthStart()))),
+    el(
+      'div',
+      { class: 'tiles' },
+      periodBlock('Aujourd’hui', totals(db, venue.id, dayStart())),
+      periodBlock('Ce mois', totals(db, venue.id, monthStart())),
+    ),
     el('h2', {}, 'Service'),
     shift
       ? el(
@@ -1375,7 +1493,11 @@ function deskAccounts(db: Db, venue: Venue, actions: Actions): HTMLElement {
             onsubmit: (ev: Event) => {
               ev.preventDefault();
               const data = new FormData(ev.target as HTMLFormElement);
-              const declared = Number(String(data.get('declared') ?? '').replace(',', '.').trim());
+              const declared = Number(
+                String(data.get('declared') ?? '')
+                  .replace(',', '.')
+                  .trim(),
+              );
               if (!Number.isFinite(declared) || declared < 0) {
                 actions.flash('Indiquez le montant compté en caisse.');
                 return;
@@ -1383,19 +1505,30 @@ function deskAccounts(db: Db, venue: Venue, actions: Actions): HTMLElement {
               void withMe(
                 db,
                 actions,
-                (token) => closeService(token, venue.id, Math.round(declared), String(data.get('notes') ?? '').trim()),
+                (token) =>
+                  closeService(token, venue.id, Math.round(declared), String(data.get('notes') ?? '').trim()),
                 'Service clôturé.',
               );
             },
           },
-          el('p', { class: 'meta' }, `Ouvert à ${new Date(shift.openedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`),
+          el(
+            'p',
+            { class: 'meta' },
+            `Ouvert à ${new Date(shift.openedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+          ),
           el('p', { class: 'big-num tnum' }, fcfa(expected)),
           el('p', { class: 'fine' }, 'Attendu depuis l’ouverture.'),
           el(
             'label',
             { class: 'field' },
             'Montant compté',
-            el('input', { id: 'shift-declared', name: 'declared', inputmode: 'decimal', placeholder: '0', required: true }),
+            el('input', {
+              id: 'shift-declared',
+              name: 'declared',
+              inputmode: 'decimal',
+              placeholder: '0',
+              required: true,
+            }),
           ),
           el(
             'label',
@@ -1423,7 +1556,11 @@ function deskAccounts(db: Db, venue: Venue, actions: Actions): HTMLElement {
         ),
     el('h2', {}, 'Export'),
     el('p', { class: 'fine' }, 'Toutes les écritures de cette salle, en CSV.'),
-    el('button', { class: 'btn line', type: 'button', onclick: () => exportCsv(db, venue, actions) }, 'Exporter le CSV'),
+    el(
+      'button',
+      { class: 'btn line', type: 'button', onclick: () => exportCsv(db, venue, actions) },
+      'Exporter le CSV',
+    ),
   );
 }
 
@@ -1501,16 +1638,61 @@ function deskCreate(db: Db, actions: Actions): HTMLElement {
         },
       },
       el('label', { class: 'field' }, 'Nom', el('input', { name: 'name', maxlength: '80', required: true })),
-      el('label', { class: 'field' }, 'Ville', el('input', { name: 'city', maxlength: '40', required: true })),
+      el(
+        'label',
+        { class: 'field' },
+        'Ville',
+        el('input', { name: 'city', maxlength: '40', required: true }),
+      ),
       el('label', { class: 'field' }, 'Quartier', el('input', { name: 'neighborhood', maxlength: '80' })),
-      el('label', { class: 'field' }, 'Horaires', el('input', { name: 'hours', maxlength: '80', placeholder: '14h – minuit' })),
-      el('label', { class: 'field' }, 'Adresse, seulement si vous voulez l’afficher', el('input', { name: 'address', maxlength: '160' })),
-      el('label', { class: 'field' }, 'Tables normales', el('input', { name: 'normalCount', type: 'number', min: '0', max: '40', value: '1' })),
-      el('label', { class: 'field' }, 'Prix normale (FCFA)', el('input', { name: 'normalPrice', type: 'number', min: '0', value: '1000' })),
-      el('label', { class: 'field' }, 'Parties par ticket', el('input', { name: 'normalGames', type: 'number', min: '1', value: '3' })),
-      el('label', { class: 'field' }, 'Tables 12 pieds', el('input', { name: 'twelveCount', type: 'number', min: '0', max: '40', value: '0' })),
-      el('label', { class: 'field' }, 'Prix 12 pieds (FCFA)', el('input', { name: 'twelvePrice', type: 'number', min: '0', value: '2000' })),
-      el('label', { class: 'field' }, 'Minutes par ticket', el('input', { name: 'twelveMinutes', type: 'number', min: '1', value: '30' })),
+      el(
+        'label',
+        { class: 'field' },
+        'Horaires',
+        el('input', { name: 'hours', maxlength: '80', placeholder: '14h – minuit' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Adresse, seulement si vous voulez l’afficher',
+        el('input', { name: 'address', maxlength: '160' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Tables normales',
+        el('input', { name: 'normalCount', type: 'number', min: '0', max: '40', value: '1' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Prix normale (FCFA)',
+        el('input', { name: 'normalPrice', type: 'number', min: '0', value: '1000' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Parties par ticket',
+        el('input', { name: 'normalGames', type: 'number', min: '1', value: '3' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Tables 12 pieds',
+        el('input', { name: 'twelveCount', type: 'number', min: '0', max: '40', value: '0' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Prix 12 pieds (FCFA)',
+        el('input', { name: 'twelvePrice', type: 'number', min: '0', value: '2000' }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Minutes par ticket',
+        el('input', { name: 'twelveMinutes', type: 'number', min: '1', value: '30' }),
+      ),
       el('button', { class: 'btn primary block', type: 'submit' }, 'Créer la salle'),
     ),
   );
@@ -1532,7 +1714,11 @@ function deskHall(db: Db, venue: Venue, actions: Actions): HTMLElement {
       ? el(
           'div',
           {},
-          el('p', {}, `${countWord(normal, 'table normale', 'tables normales')} · ${countWord(twelve, 'table 12 pieds', 'tables 12 pieds')}`),
+          el(
+            'p',
+            {},
+            `${countWord(normal, 'table normale', 'tables normales')} · ${countWord(twelve, 'table 12 pieds', 'tables 12 pieds')}`,
+          ),
           el('p', {}, `${countWord(free, 'libre', 'libres')} · ${countWord(busy, 'occupée', 'occupées')}`),
         )
       : el('p', { class: 'fine' }, 'Aucune table enregistrée.'),
@@ -1544,7 +1730,12 @@ function deskHall(db: Db, venue: Venue, actions: Actions): HTMLElement {
             el(
               'div',
               { class: 'table-line' },
-              el('span', { class: 'who' }, icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'), table.name),
+              el(
+                'span',
+                { class: 'who' },
+                icon(table.dimension === 'NORMAL' ? 'ball' : 'stripe'),
+                table.name,
+              ),
               el('span', { class: table.expiresAt ? 'status tnum' : 'status' }, statusLabel(table)),
             ),
           ),
@@ -1577,9 +1768,24 @@ function deskHall(db: Db, venue: Venue, actions: Actions): HTMLElement {
         },
       },
       el('h2', {}, 'Fiche'),
-      el('label', { class: 'field' }, 'Nom', el('input', { name: 'name', value: venue.name, maxlength: '80', required: true })),
-      el('label', { class: 'field' }, 'Ville', el('input', { name: 'city', value: venue.city, maxlength: '40', required: true })),
-      el('label', { class: 'field' }, 'Horaires', el('input', { name: 'hours', value: venue.hours, maxlength: '80' })),
+      el(
+        'label',
+        { class: 'field' },
+        'Nom',
+        el('input', { name: 'name', value: venue.name, maxlength: '80', required: true }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Ville',
+        el('input', { name: 'city', value: venue.city, maxlength: '40', required: true }),
+      ),
+      el(
+        'label',
+        { class: 'field' },
+        'Horaires',
+        el('input', { name: 'hours', value: venue.hours, maxlength: '80' }),
+      ),
       el(
         'label',
         { class: 'field' },
@@ -1701,14 +1907,23 @@ function deskDraw(db: Db, venue: Venue, actions: Actions): HTMLElement {
   };
   const onWin = (match: TMatch, winnerId: string) => {
     if (!tournament || tournament.status === 'COMPLETED') return;
-    void withMe(db, actions, (token) => winOnServer(token, venue.id, match.id, winnerId), 'Vainqueur enregistré.');
+    void withMe(
+      db,
+      actions,
+      (token) => winOnServer(token, venue.id, match.id, winnerId),
+      'Vainqueur enregistré.',
+    );
   };
   return el(
     'div',
     {},
     el('h1', {}, 'Tableau'),
     el('p', { class: 'fine' }, 'Entrez les noms, puis tirez le tableau. Élimination directe seulement.'),
-    el('p', { class: 'fine' }, 'Le lien joueur ne contient pas de numéro de téléphone. Le classement reste non officiel.'),
+    el(
+      'p',
+      { class: 'fine' },
+      'Le lien joueur ne contient pas de numéro de téléphone. Le classement reste non officiel.',
+    ),
     tournament?.publicId
       ? el(
           'p',
@@ -1774,14 +1989,13 @@ function deskDraw(db: Db, venue: Venue, actions: Actions): HTMLElement {
   );
 }
 
-
 function hallLive(venue: { liveUrl: string; liveOn?: boolean }): HTMLElement | null {
   const live = venueOnAir(venue);
   if (!live) return null;
-  const name = live === "tiktok" ? "TikTok" : live === "youtube" ? "YouTube" : "Facebook";
+  const name = live === 'tiktok' ? 'TikTok' : live === 'youtube' ? 'YouTube' : 'Facebook';
   return el(
-    "a",
-    { class: "ext", href: venue.liveUrl, target: "_blank", rel: "noopener noreferrer" },
+    'a',
+    { class: 'ext', href: venue.liveUrl, target: '_blank', rel: 'noopener noreferrer' },
     `Live en cours · ${name}`,
   );
 }

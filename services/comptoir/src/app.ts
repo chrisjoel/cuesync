@@ -1,10 +1,13 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { Pay } from './ledger';
 import { ComptoirStore, type AccountRec } from './store';
 
 export interface ComptoirOptions {
   store: ComptoirStore;
+  originSecret?: string;
+  webOrigin?: string;
   logger?: boolean;
 }
 
@@ -20,7 +23,10 @@ function phoneOf(raw: string): string | null {
   return /^6\d{8}$/.test(phone) ? phone : null;
 }
 
-function credentials(body: { phone: string; password: string }): { phone: string; password: string } | string {
+function credentials(body: {
+  phone: string;
+  password: string;
+}): { phone: string; password: string } | string {
   const phone = phoneOf(body.phone);
   if (!phone) return 'Numéro camerounais à 9 chiffres, commençant par 6.';
   if (body.password.length < 8) return 'Mot de passe trop court (8 caractères minimum).';
@@ -35,7 +41,12 @@ const Plan = z.object({
   normalPrice: Price.optional(),
   twelvePrice: Price.optional(),
   normalGames: z.number().int().min(1).max(99).optional(),
-  twelveMinutes: z.number().int().min(1).max(24 * 60).optional(),
+  twelveMinutes: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 60)
+    .optional(),
 });
 
 function planOf(input: z.infer<typeof Plan>) {
@@ -68,8 +79,66 @@ const WINDOW_MS = 5 * 60_000;
 export function buildApp(opts: ComptoirOptions): FastifyInstance {
   const app = Fastify({ logger: opts.logger ?? true, bodyLimit: 64 * 1024 });
   const fails = new Map<string, { n: number; first: number }>();
+  const activeTransactions = new Set<string>();
+  const httpRequests = new Map<string, number>();
+  const healthPaths = new Set(['/healthz', '/readyz', '/sante']);
+  const transactionFreePaths = new Set([...healthPaths, '/metrics']);
 
-  function send<T>(reply: FastifyReply, result: { ok: true; value: T } | { ok: false; status: number; message: string }) {
+  app.addHook('onResponse', async (req, reply) => {
+    const method = /^[A-Z]+$/.test(req.method) ? req.method : 'OTHER';
+    const key = `${method} ${reply.statusCode}`;
+    httpRequests.set(key, (httpRequests.get(key) ?? 0) + 1);
+  });
+
+  app.addHook('onRequest', async (req, reply) => {
+    const path = req.url.split('?')[0]!;
+    const requestOrigin = req.headers.origin;
+    if (requestOrigin && opts.webOrigin && requestOrigin !== opts.webOrigin) {
+      return reply.code(403).send({ message: 'Origine non autorisée.' });
+    }
+    if (opts.originSecret && !healthPaths.has(path)) {
+      const provided = req.headers['x-origin-secret'];
+      const suppliedSecret = typeof provided === 'string' ? Buffer.from(provided) : Buffer.alloc(0);
+      const expectedSecret = Buffer.from(opts.originSecret);
+      if (
+        suppliedSecret.length !== expectedSecret.length ||
+        !timingSafeEqual(suppliedSecret, expectedSecret)
+      ) {
+        return reply.code(401).send({ message: 'Requête non autorisée.' });
+      }
+    }
+    if (req.method === 'OPTIONS') return reply.code(204).send();
+    if (transactionFreePaths.has(path)) return;
+    await opts.store.beginRequest(req.id);
+    activeTransactions.add(req.id);
+  });
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (req.headers.origin && opts.webOrigin && req.headers.origin === opts.webOrigin) {
+      reply
+        .header('access-control-allow-origin', opts.webOrigin)
+        .header('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
+        .header('access-control-allow-headers', 'authorization, content-type')
+        .header('access-control-max-age', '600')
+        .header('vary', 'Origin');
+    }
+    if (!activeTransactions.has(req.id)) return payload;
+    activeTransactions.delete(req.id);
+    if (reply.statusCode >= 500) await opts.store.rollbackRequest(req.id);
+    else await opts.store.commitRequest(req.id);
+    return payload;
+  });
+  app.addHook('onError', async (req) => {
+    if (!activeTransactions.delete(req.id)) return;
+    await opts.store.rollbackRequest(req.id);
+  });
+  app.addHook('onClose', async () => {
+    if ('close' in opts.store && typeof opts.store.close === 'function') await opts.store.close();
+  });
+
+  function send<T>(
+    reply: FastifyReply,
+    result: { ok: true; value: T } | { ok: false; status: number; message: string },
+  ) {
     if (!result.ok) return reply.code(result.status).send({ message: result.message });
     return result.value;
   }
@@ -90,7 +159,31 @@ export function buildApp(opts: ComptoirOptions): FastifyInstance {
     return header?.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
   }
 
+  app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/sante', async () => ({ status: 'ok' }));
+  app.get('/readyz', async (_req, reply) => {
+    await opts.store.ready();
+    return reply.send({ status: 'ready' });
+  });
+  app.get('/metrics', async (_req, reply) => {
+    reply.type('text/plain; version=0.0.4; charset=utf-8');
+    const lines = [
+      '# HELP cuesync_up 1 while comptoir is serving.',
+      '# TYPE cuesync_up gauge',
+      'cuesync_up{service="comptoir"} 1',
+      '# HELP cuesync_http_requests_total HTTP responses by method and status code.',
+      '# TYPE cuesync_http_requests_total counter',
+    ];
+    for (const [key, count] of httpRequests) {
+      const space = key.indexOf(' ');
+      const method = key.slice(0, space);
+      const status = key.slice(space + 1);
+      lines.push(
+        `cuesync_http_requests_total{service="comptoir",method="${method}",status="${status}"} ${count}`,
+      );
+    }
+    return `${lines.join('\n')}\n`;
+  });
 
   app.post('/comptes', async (req, reply) => {
     const body = PhoneBody.safeParse(req.body);
@@ -166,7 +259,9 @@ export function buildApp(opts: ComptoirOptions): FastifyInstance {
     if (!body.success) return reply.code(400).send({ message: 'Fiche de salle incomplète.' });
     const hallPhone = body.data.phone ? phoneOf(body.data.phone) : undefined;
     if (body.data.phone && !hallPhone) {
-      return reply.code(400).send({ message: 'Téléphone de salle : 9 chiffres, commençant par 6, ou laissez vide.' });
+      return reply
+        .code(400)
+        .send({ message: 'Téléphone de salle : 9 chiffres, commençant par 6, ou laissez vide.' });
     }
     const created = await opts.store.createHall(account, {
       name: body.data.name,
@@ -205,7 +300,9 @@ export function buildApp(opts: ComptoirOptions): FastifyInstance {
     if (body.data.phone) {
       const parsed = phoneOf(body.data.phone);
       if (!parsed) {
-        return reply.code(400).send({ message: 'Téléphone de salle : 9 chiffres, commençant par 6, ou laissez vide.' });
+        return reply
+          .code(400)
+          .send({ message: 'Téléphone de salle : 9 chiffres, commençant par 6, ou laissez vide.' });
       }
       hallPhone = parsed;
     }
@@ -245,7 +342,9 @@ export function buildApp(opts: ComptoirOptions): FastifyInstance {
     const raw = body.data.playerPhone?.trim() ?? '';
     const playerPhone = raw ? phoneOf(raw) : '';
     if (raw && !playerPhone) {
-      return reply.code(400).send({ message: 'Numéro camerounais à 9 chiffres, commençant par 6, ou laissez vide.' });
+      return reply
+        .code(400)
+        .send({ message: 'Numéro camerounais à 9 chiffres, commençant par 6, ou laissez vide.' });
     }
     const id = (req.params as { id: string }).id;
     return send(

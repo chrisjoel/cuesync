@@ -70,7 +70,7 @@ groups:
         execErrState: Error
         for: 30s
         annotations:
-          summary: sync-service /metrics on port 8081 is not being scraped. Start pnpm dev:stack, or this is expected when the app is off.
+          summary: sync-service /metrics on port 8081 is not being scraped. Start the local service stack if this is unexpected.
         labels:
           severity: warning
         isPaused: false
@@ -139,7 +139,7 @@ groups:
         execErrState: Error
         for: 30s
         annotations:
-          summary: Loki received a line labeled level=error. The demo writer logs "upstream unavailable" about once a minute.
+          summary: Loki received an actual application log line labeled level=error.
         labels:
           severity: warning
         isPaused: false

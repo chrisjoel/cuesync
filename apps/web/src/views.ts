@@ -163,7 +163,12 @@ function hallCard(h: Hall, ui: Ui): HTMLElement {
         disabled: h.full,
         onclick: () => ui.go('ticket'),
       },
-      el('div', { class: 'hall-head' }, el('h3', {}, h.name), el('div', { class: 'dist' }, distanceLabel(h.distanceM))),
+      el(
+        'div',
+        { class: 'hall-head' },
+        el('h3', {}, h.name),
+        el('div', { class: 'dist' }, distanceLabel(h.distanceM)),
+      ),
       el('div', { class: 'meta' }, meta),
       status,
     ),
@@ -269,7 +274,12 @@ export function ticketView(ui: Ui): HTMLElement {
         : `Up to ${cap} frames. You pay ${fcfa(PRICE_PER_FRAME)} FCFA for each frame played.`,
     ),
     el('div', { class: 'up' }, charge === null ? 'By the minute' : `${fcfa(charge)} FCFA`),
-    el('div', { class: 'pay', style: 'margin-top:12px' }, el('strong', {}, 'Mobile Money'), el('small', {}, 'No charge in this demo')),
+    el(
+      'div',
+      { class: 'pay', style: 'margin-top:12px' },
+      el('strong', {}, 'Mobile Money'),
+      el('small', {}, 'No charge in this demo'),
+    ),
     ui.message ? el('p', { class: 'error', role: 'alert' }, ui.message) : null,
     el(
       'button',

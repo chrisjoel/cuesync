@@ -19,20 +19,36 @@
         --muted: color-mix(in srgb, #141414 68%, #e6e7e4);
         --ligne: color-mix(in srgb, #141414 16%, #e6e7e4);
         --page: #d4d5d1;
-        --font: "IBM Plex Sans", "Segoe UI", "Noto Sans", system-ui, sans-serif;
+        --font: 'IBM Plex Sans', 'Segoe UI', 'Noto Sans', system-ui, sans-serif;
       }
 
-      * { box-sizing: border-box; }
-      html, body { margin: 0; }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
       body {
         background: var(--page);
         color: var(--texte);
         font: 400 16px/1.45 var(--font);
-        font-feature-settings: "kern" 1, "calt" 1;
+        font-feature-settings:
+          'kern' 1,
+          'calt' 1;
       }
-      button, input, a { font: inherit; color: inherit; }
-      button { cursor: pointer; }
-      a { text-underline-offset: 3px; }
+      button,
+      input,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      a {
+        text-underline-offset: 3px;
+      }
 
       .page {
         max-width: 1320px;
@@ -40,7 +56,9 @@
         padding: 32px 24px 64px;
       }
 
-      .spec { max-width: 760px; }
+      .spec {
+        max-width: 760px;
+      }
       .kicker {
         margin: 0 0 8px;
         font-size: 12px;
@@ -63,10 +81,19 @@
         letter-spacing: -0.02em;
         line-height: 1.2;
       }
-      p { margin: 0 0 12px; }
-      .spec ul { margin: 0; padding-left: 20px; }
-      .spec li { margin: 0 0 8px; }
-      .spec li:last-child { margin-bottom: 0; }
+      p {
+        margin: 0 0 12px;
+      }
+      .spec ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .spec li {
+        margin: 0 0 8px;
+      }
+      .spec li:last-child {
+        margin-bottom: 0;
+      }
 
       table.scale {
         width: 100%;
@@ -89,7 +116,12 @@
         text-transform: uppercase;
         color: var(--muted);
       }
-      .swatches { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+      .swatches {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
       .swatch {
         display: flex;
         align-items: center;
@@ -112,7 +144,10 @@
         flex-wrap: wrap;
         margin-top: 32px;
       }
-      figure { margin: 0; width: 390px; }
+      figure {
+        margin: 0;
+        width: 390px;
+      }
       figcaption {
         margin: 0 0 8px;
         font-size: 14px;
@@ -135,14 +170,20 @@
         display: flex;
         flex-direction: column;
       }
-      .screen { padding: 16px 16px 8px; }
+      .screen {
+        padding: 16px 16px 8px;
+      }
       .top {
         display: flex;
         align-items: center;
         justify-content: space-between;
         min-height: 48px;
       }
-      .brand { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+      .brand {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
       .quiet {
         min-height: 48px;
         padding: 0 8px;
@@ -159,11 +200,24 @@
         letter-spacing: -0.03em;
         line-height: 1.2;
       }
-      .muted { color: var(--muted); }
-      .tnum { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
-      .accent { color: var(--accent); }
+      .muted {
+        color: var(--muted);
+      }
+      .tnum {
+        font-variant-numeric: tabular-nums lining-nums;
+        font-feature-settings:
+          'tnum' 1,
+          'lnum' 1;
+      }
+      .accent {
+        color: var(--accent);
+      }
 
-      .halls { display: flex; flex-direction: column; gap: 8px; }
+      .halls {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
       .hall {
         background: var(--carte);
         border-radius: 8px;
@@ -175,9 +229,22 @@
         align-items: baseline;
         gap: 16px;
       }
-      .name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
-      .dist { font-size: 16px; font-weight: 500; }
-      .meta { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+      .name {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+      }
+      .dist {
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .meta {
+        margin: 4px 0 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
       .facts {
         display: grid;
         grid-template-columns: 1fr auto;
@@ -185,7 +252,10 @@
         margin-top: 16px;
         align-items: end;
       }
-      .facts b { font-size: 16px; font-weight: 500; }
+      .facts b {
+        font-size: 16px;
+        font-weight: 500;
+      }
       .price {
         font-size: 32px;
         font-weight: 500;
@@ -206,8 +276,15 @@
         letter-spacing: 0;
         color: var(--muted);
       }
-      .facts .meta { margin: 0 0 4px; }
-      .split { height: 1px; background: var(--ligne); margin: 16px 0; border: 0; }
+      .facts .meta {
+        margin: 0 0 4px;
+      }
+      .split {
+        height: 1px;
+        background: var(--ligne);
+        margin: 16px 0;
+        border: 0;
+      }
       .table-line {
         display: flex;
         justify-content: space-between;
@@ -216,9 +293,16 @@
         min-height: 32px;
         font-size: 16px;
       }
-      .table-line + .table-line { margin-top: 4px; }
-      .table-line .who { font-weight: 500; }
-      .status { font-size: 14px; text-align: right; }
+      .table-line + .table-line {
+        margin-top: 4px;
+      }
+      .table-line .who {
+        font-weight: 500;
+      }
+      .status {
+        font-size: 14px;
+        text-align: right;
+      }
       .ext {
         display: flex;
         align-items: center;
@@ -257,10 +341,21 @@
         font-size: 16px;
         font-weight: 500;
       }
-      .compact .facts { margin-top: 8px; }
-      .compact .price { font-size: 16px; font-weight: 500; letter-spacing: 0; }
-      .pair { font-size: 14px; margin-top: 8px; }
-      .pair b { font-weight: 500; }
+      .compact .facts {
+        margin-top: 8px;
+      }
+      .compact .price {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+      .pair {
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      .pair b {
+        font-weight: 500;
+      }
 
       .nav {
         display: grid;
@@ -282,7 +377,9 @@
         box-shadow: inset 0 -2px 0 var(--texte);
       }
 
-      .section { margin-top: 24px; }
+      .section {
+        margin-top: 24px;
+      }
       .section h2 {
         margin: 0 0 8px;
         font-size: 12px;
@@ -291,8 +388,17 @@
         text-transform: uppercase;
         color: var(--muted);
       }
-      .identity { margin: 0; font-size: 14px; color: var(--muted); }
-      .active-name { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+      .identity {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .active-name {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
       .loyalty {
         display: flex;
         justify-content: space-between;
@@ -312,10 +418,24 @@
         border-radius: 4px;
         overflow: hidden;
       }
-      .track span { display: block; height: 100%; width: 90%; background: var(--texte); }
-      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-      .chips.pay { display: grid; grid-template-columns: 1fr 1fr; }
-      .chips.pay .chip { width: 100%; }
+      .track span {
+        display: block;
+        height: 100%;
+        width: 90%;
+        background: var(--texte);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chips.pay {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .chips.pay .chip {
+        width: 100%;
+      }
       .chip {
         min-height: 48px;
         padding: 0 16px;
@@ -330,7 +450,11 @@
         border-color: var(--texte);
         color: var(--carte);
       }
-      .rankline { margin: 16px 0 0; font-size: 20px; font-weight: 500; }
+      .rankline {
+        margin: 16px 0 0;
+        font-size: 20px;
+        font-weight: 500;
+      }
       .textlink {
         display: flex;
         align-items: center;
@@ -339,7 +463,10 @@
         font-weight: 500;
       }
 
-      .field { display: block; margin-top: 16px; }
+      .field {
+        display: block;
+        margin-top: 16px;
+      }
       .field span {
         display: block;
         margin-bottom: 8px;
@@ -368,9 +495,16 @@
         letter-spacing: -0.03em;
         line-height: 1.2;
       }
-      .sale .price { margin-top: 16px; }
-      .occ { padding: 16px 0; border-bottom: 1px solid var(--ligne); }
-      .occ:last-child { border-bottom: 0; }
+      .sale .price {
+        margin-top: 16px;
+      }
+      .occ {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--ligne);
+      }
+      .occ:last-child {
+        border-bottom: 0;
+      }
       .clock {
         margin: 8px 0 0;
         font-size: 24px;
@@ -407,27 +541,28 @@
         <p class="kicker">CueSync · proposition · palette Craie</p>
         <h1>Lire le prix, encaisser d’un pouce.</h1>
         <p>
-          Trois écrans du produit réel (salles, passeport, caisse), recomposés pour un soir à Yaoundé.
-          Les distances partent du point démo (3,8667° N, 11,5167° E). Les salles, tarifs et statuts
-          sont ceux du moteur : 1&nbsp;000&nbsp;FCFA / 3 parties, 2&nbsp;000&nbsp;FCFA / 30&nbsp;min,
-          statuts Libre, Occupée, Bientôt finie.
+          Trois écrans du produit réel (salles, passeport, caisse), recomposés pour un soir à Yaoundé. Les
+          distances partent du point démo (3,8667° N, 11,5167° E). Les salles, tarifs et statuts sont ceux du
+          moteur : 1&nbsp;000&nbsp;FCFA / 3 parties, 2&nbsp;000&nbsp;FCFA / 30&nbsp;min, statuts Libre,
+          Occupée, Bientôt finie.
         </p>
 
         <div class="swatches" aria-label="Jetons Craie">
-          <span class="swatch"><i style="background:#e6e7e4"></i> Sol #E6E7E4</span>
-          <span class="swatch"><i style="background:#f4f5f2"></i> Carte #F4F5F2</span>
-          <span class="swatch"><i style="background:#141414"></i> Texte #141414</span>
-          <span class="swatch"><i style="background:#5f5e45"></i> Accent #5F5E45</span>
+          <span class="swatch"><i style="background: #e6e7e4"></i> Sol #E6E7E4</span>
+          <span class="swatch"><i style="background: #f4f5f2"></i> Carte #F4F5F2</span>
+          <span class="swatch"><i style="background: #141414"></i> Texte #141414</span>
+          <span class="swatch"><i style="background: #5f5e45"></i> Accent #5F5E45</span>
         </div>
 
         <h2>Caractère</h2>
         <p>
-          <strong>IBM Plex Sans</strong> partout — 400 pour le texte, 500 pour les chiffres et les noms,
-          600 pour les titres et le bouton d’encaissement. C’est un grotesque ouvert : le 1 a un pied,
-          le 0 n’est pas un point, 6 et 9 ne se confondent pas. Les chiffres tabulaires
-          (<span class="tnum">1&nbsp;000</span>, <span class="tnum">18:24</span>, <span class="tnum">4:10</span>)
-          restent alignés d’une table à l’autre. Les diacritiques français (é, è, ê, à, ç) sont dans la même graisse,
-          pas dans un fallback plus étroit.
+          <strong>IBM Plex Sans</strong> partout — 400 pour le texte, 500 pour les chiffres et les noms, 600
+          pour les titres et le bouton d’encaissement. C’est un grotesque ouvert : le 1 a un pied, le 0 n’est
+          pas un point, 6 et 9 ne se confondent pas. Les chiffres tabulaires (<span class="tnum"
+            >1&nbsp;000</span
+          >, <span class="tnum">18:24</span>, <span class="tnum">4:10</span>) restent alignés d’une table à
+          l’autre. Les diacritiques français (é, è, ê, à, ç) sont dans la même graisse, pas dans un fallback
+          plus étroit.
         </p>
         <p>
           Pas de seconde famille. Le prix et le chrono utilisent la même fonte, en plus grand, avec
@@ -435,70 +570,98 @@
           et coupait l’écran en deux voix. Ici une seule voix, deux tailles.
         </p>
         <p>
-          Lien : Google Fonts, poids 400 / 500 / 600.
-          Secours, si le réseau manque : <strong>Segoe UI</strong> (poste Windows de la caisse),
-          puis <strong>Noto Sans</strong>, puis <strong>system-ui</strong>, puis sans-serif.
-          Pile : <span class="tnum">"IBM Plex Sans", "Segoe UI", "Noto Sans", system-ui, sans-serif</span>.
+          Lien : Google Fonts, poids 400 / 500 / 600. Secours, si le réseau manque :
+          <strong>Segoe UI</strong> (poste Windows de la caisse), puis <strong>Noto Sans</strong>, puis
+          <strong>system-ui</strong>, puis sans-serif. Pile :
+          <span class="tnum">"IBM Plex Sans", "Segoe UI", "Noto Sans", system-ui, sans-serif</span>.
         </p>
 
         <h2>Échelle typographique</h2>
         <table class="scale">
           <thead>
-            <tr><th>Rôle</th><th>Taille</th><th>Graisse</th></tr>
+            <tr>
+              <th>Rôle</th>
+              <th>Taille</th>
+              <th>Graisse</th>
+            </tr>
           </thead>
           <tbody>
-            <tr><td>Étiquette de section</td><td class="tnum">12 px</td><td>600</td></tr>
-            <tr><td>Statut, méta, onglet</td><td class="tnum">14 px</td><td>400 / 500</td></tr>
-            <tr><td>Corps, puce, bouton, champ</td><td class="tnum">16 px</td><td>400 à 600</td></tr>
-            <tr><td>Nom de salle, nom de table</td><td class="tnum">20 px</td><td>600</td></tr>
-            <tr><td>Titre d’écran, table à encaisser, chrono</td><td class="tnum">24 px</td><td>500 / 600</td></tr>
-            <tr><td>Prix ou chiffre clé (un seul en olive)</td><td class="tnum">32 px</td><td>500</td></tr>
+            <tr>
+              <td>Étiquette de section</td>
+              <td class="tnum">12 px</td>
+              <td>600</td>
+            </tr>
+            <tr>
+              <td>Statut, méta, onglet</td>
+              <td class="tnum">14 px</td>
+              <td>400 / 500</td>
+            </tr>
+            <tr>
+              <td>Corps, puce, bouton, champ</td>
+              <td class="tnum">16 px</td>
+              <td>400 à 600</td>
+            </tr>
+            <tr>
+              <td>Nom de salle, nom de table</td>
+              <td class="tnum">20 px</td>
+              <td>600</td>
+            </tr>
+            <tr>
+              <td>Titre d’écran, table à encaisser, chrono</td>
+              <td class="tnum">24 px</td>
+              <td>500 / 600</td>
+            </tr>
+            <tr>
+              <td>Prix ou chiffre clé (un seul en olive)</td>
+              <td class="tnum">32 px</td>
+              <td>500</td>
+            </tr>
           </tbody>
         </table>
-        <p style="margin-top:12px">
-          Le titre d’écran passe de l’affiche ~42&nbsp;px à 24&nbsp;px. Sur la caisse, la table libre
-          et le montant tiennent dans le premier écran, sans faire défiler le pouce.
+        <p style="margin-top: 12px">
+          Le titre d’écran passe de l’affiche ~42&nbsp;px à 24&nbsp;px. Sur la caisse, la table libre et le
+          montant tiennent dans le premier écran, sans faire défiler le pouce.
         </p>
 
         <h2>Espacement et toucher</h2>
         <p>
-          Grille de 8&nbsp;px : 8, 16, 24, 32. Marge d’écran 16. Écart entre salles 8.
-          Filet de 1&nbsp;px entre les tables, pas de carte dans la carte, pas d’ombre.
-          Cible minimale 48&nbsp;px (puces de paiement, « Partie jouée », « + 30 min », liens).
-          L’encaissement fait 56&nbsp;px de haut, pleine largeur, le seul aplats olive.
+          Grille de 8&nbsp;px : 8, 16, 24, 32. Marge d’écran 16. Écart entre salles 8. Filet de 1&nbsp;px
+          entre les tables, pas de carte dans la carte, pas d’ombre. Cible minimale 48&nbsp;px (puces de
+          paiement, « Partie jouée », « + 30 min », liens). L’encaissement fait 56&nbsp;px de haut, pleine
+          largeur, le seul aplats olive.
         </p>
         <p>
-          Le texte atténué est #141414 mélangé au sol (68&nbsp;%), pas une teinte nouvelle.
-          Le brique sourd est réservé à une erreur de saisie ; il n’apparaît pas sur ces trois écrans.
-          Aucun statut n’est un bloc de couleur : Libre, Occupée, Bientôt finie sont des mots.
+          Le texte atténué est #141414 mélangé au sol (68&nbsp;%), pas une teinte nouvelle. Le brique sourd
+          est réservé à une erreur de saisie ; il n’apparaît pas sur ces trois écrans. Aucun statut n’est un
+          bloc de couleur : Libre, Occupée, Bientôt finie sont des mots.
         </p>
 
         <h2>Cinq décisions</h2>
         <ul>
           <li>
             <strong>Un seul accent par écran.</strong> Olive sur le bouton principal et sur un chiffre :
-            1&nbsp;000 sur la salle ouverte, 9 sur la jauge, 1&nbsp;000 sur la table à vendre.
-            Le moyen de paiement sélectionné est encre, pas olive — l’état choisi et l’action ne se confondent pas.
+            1&nbsp;000 sur la salle ouverte, 9 sur la jauge, 1&nbsp;000 sur la table à vendre. Le moyen de
+            paiement sélectionné est encre, pas olive — l’état choisi et l’action ne se confondent pas.
           </li>
           <li>
-            <strong>La table libre est en tête de caisse.</strong> Nom en 24&nbsp;px, montant tabulaire,
-            « Encaisser » isolé. « Partie jouée » et « + 30 min » restent en contour, même grille, poids moindre.
-            Le caissier ne choisit plus entre deux boutons de même force.
+            <strong>La table libre est en tête de caisse.</strong> Nom en 24&nbsp;px, montant tabulaire, «
+            Encaisser » isolé. « Partie jouée » et « + 30 min » restent en contour, même grille, poids
+            moindre. Le caissier ne choisit plus entre deux boutons de même force.
           </li>
           <li>
             <strong>La liste joueur se scanne en colonnes.</strong> Nom, distance, nombre de tables libres,
-            prix. La salle ouverte détaille les tables en une ligne chacune. Le live Facebook ou TikTok
-            est un lien externe, pas un second bouton. « Itinéraire » est l’unique action.
+            prix. La salle ouverte détaille les tables en une ligne chacune. Le live Facebook ou TikTok est un
+            lien externe, pas un second bouton. « Itinéraire » est l’unique action.
           </li>
           <li>
             <strong>Le passeport se lit, il ne se remplit pas.</strong> Téléphone, table active, jauge 9/10,
-            rang salle. Pas de formulaire licence sur cet état : il introduirait un second bouton plein.
-            Le lien FECABI reste du texte.
+            rang salle. Pas de formulaire licence sur cet état : il introduirait un second bouton plein. Le
+            lien FECABI reste du texte.
           </li>
           <li>
-            <strong>Les chiffres ne sont plus une phrase.</strong> « 2 libres » et « 1&nbsp;000 »
-            remplacent « Normale 1&nbsp;000&nbsp;FCFA / 3 parties » noyé dans un paragraphe.
-            Le 2&nbsp;000 de la table 12 pieds reste lisible, en encre, pour ne pas avoir deux olives.
+            <strong>Les chiffres ne sont plus une phrase.</strong> « 2 libres » et « 1&nbsp;000 » remplacent «
+            Normale 1&nbsp;000&nbsp;FCFA / 3 parties » noyé dans un paragraphe. Le 2&nbsp;000 de la table 12
+            pieds reste lisible, en encre, pour ne pas avoir deux olives.
           </li>
         </ul>
       </article>
@@ -612,8 +775,10 @@
               <section class="section">
                 <h2>Fidélité · Bastos</h2>
                 <div class="loyalty">
-                  <div class="count accent tnum">9<span class="muted" style="font-size:16px;font-weight:400"> / 10</span></div>
-                  <p class="meta" style="margin:0;text-align:right">Encore 1 ticket<br />pour un offert</p>
+                  <div class="count accent tnum">
+                    9<span class="muted" style="font-size: 16px; font-weight: 400"> / 10</span>
+                  </div>
+                  <p class="meta" style="margin: 0; text-align: right">Encore 1 ticket<br />pour un offert</p>
                 </div>
                 <div class="track" aria-hidden="true"><span></span></div>
               </section>
@@ -632,7 +797,7 @@
               <section class="section">
                 <p class="meta">Licence FECABI non renseignée.</p>
                 <a class="textlink" href="https://fecabi.org">Portail FECABI</a>
-                <button class="quiet" type="button" style="padding-left:0">Fermer le profil</button>
+                <button class="quiet" type="button" style="padding-left: 0">Fermer le profil</button>
               </section>
             </div>
             <nav class="nav" aria-label="Joueur">
@@ -655,7 +820,7 @@
                 <button class="quiet" type="button">Joueur</button>
               </div>
               <h2 class="title">Caisse</h2>
-              <p class="meta" style="margin-top:-8px">Bastos Break Room</p>
+              <p class="meta" style="margin-top: -8px">Bastos Break Room</p>
               <div class="desk-tabs" aria-label="Gérant">
                 <button class="on" type="button">Caisse</button>
                 <button type="button">Salle</button>
@@ -673,15 +838,22 @@
 
               <label class="field">
                 <span>Téléphone du joueur, facultatif</span>
-                <input class="tnum" inputmode="tel" placeholder="6XX XX XX XX" aria-label="Téléphone du joueur, facultatif" />
+                <input
+                  class="tnum"
+                  inputmode="tel"
+                  placeholder="6XX XX XX XX"
+                  aria-label="Téléphone du joueur, facultatif"
+                />
               </label>
 
               <article class="sale">
                 <div class="row">
                   <h3 class="table-id">Normal 1</h3>
-                  <span class="status" style="font-size:16px">Libre</span>
+                  <span class="status" style="font-size: 16px">Libre</span>
                 </div>
-                <p class="price accent tnum">1&nbsp;000<small style="color:var(--muted)">FCFA · 3 parties</small></p>
+                <p class="price accent tnum">
+                  1&nbsp;000<small style="color: var(--muted)">FCFA · 3 parties</small>
+                </p>
                 <button class="primary" type="button">Encaisser</button>
               </article>
 
@@ -690,7 +862,7 @@
                   <h3 class="name">Normal 2</h3>
                   <span class="status">Occupée</span>
                 </div>
-                <p class="meta tnum" style="margin-top:4px">2 parties · JE · 677 00 00 01</p>
+                <p class="meta tnum" style="margin-top: 4px">2 parties · JE · 677 00 00 01</p>
                 <button class="secondary" type="button">Partie jouée</button>
               </article>
 

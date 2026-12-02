@@ -278,9 +278,7 @@ function render(): void {
       el(
         'div',
         { class: 'tables' },
-        ...[...tables]
-          .sort((a, b) => urgency(a) - urgency(b) || a.id - b.id)
-          .map(tableCard),
+        ...[...tables].sort((a, b) => urgency(a) - urgency(b) || a.id - b.id).map(tableCard),
       ),
       queue,
     ),

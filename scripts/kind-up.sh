@@ -14,12 +14,18 @@ echo ">> building images"
 docker build -f services/sync-service/Dockerfile    -t sync-service:dev .
 docker build -f services/ranking-service/Dockerfile -t ranking-service:dev .
 docker build -f services/tournament-service/Dockerfile -t tournament-service:dev .
+docker build -f services/comptoir/Dockerfile        -t comptoir-service:dev .
 
 echo ">> loading images into the cluster (kind has its own image store, it cannot see your local one)"
-kind load docker-image sync-service:dev ranking-service:dev tournament-service:dev --name cuesync
+kind load docker-image sync-service:dev ranking-service:dev tournament-service:dev comptoir-service:dev --name cuesync
 
 echo ">> applying manifests"
+kubectl apply -f infra/k8s/base/namespace.yaml
+kubectl -n cuesync delete job comptoir-migrations --ignore-not-found=true
 kubectl apply -k infra/k8s/overlays/local
+kubectl -n cuesync rollout status deployment/postgres --timeout=120s
+kubectl -n cuesync wait --for=condition=complete job/comptoir-migrations --timeout=300s
+kubectl -n cuesync rollout status deployment/comptoir --timeout=300s
 kubectl -n cuesync rollout status deployment/sync-service --timeout=120s
 kubectl -n cuesync rollout status deployment/ranking-service --timeout=120s
 kubectl -n cuesync rollout status deployment/tournament-service --timeout=120s

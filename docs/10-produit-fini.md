@@ -1,19 +1,19 @@
 # 10 — Produit fini
 
-## État après mise en place
+## État actuel
 
-En local, avec `pnpm dev:stack` puis l’application web, ce qui suit est en place.
+En local, avec `pnpm dev:stack` puis l’application web, le comptoir héberge les comptes par téléphone, les salles et leurs données métier. Docker Compose et Kind ajoutent une base PostgreSQL persistante, des migrations et le même chemin API `/produit`. Plusieurs navigateurs peuvent partager les données serveur.
 
 - Un téléphone camerounais, un compte. Mot de passe d’au moins 8 caractères, scrypt sur le comptoir (port 8790), jeton révocable. Le navigateur ne garde pas le condensé. Si le serveur ne répond pas, l’écran le dit et n’ouvre pas un compte local.
-- La caisse, la fidélité, la clôture et la reprise du jour sont sur ce serveur. Deux navigateurs du même compte voient les mêmes tickets. Le CSV reste du texte.
+- La caisse, la fidélité, la clôture et la reprise du jour sont sur le serveur. En Compose/Kind, PostgreSQL conserve les écritures; dans le stack de développement simplifié, le comptoir utilise un fichier JSON local. Le CSV reste du texte.
 - Orange et MTN disent qu’ils notent le moyen et ne débitent pas le téléphone. Pas d’API opérateur.
 - Le compte crée sa fiche, ses tables, ses prix et ses horaires. Le catalogue public montre ces salles, plus les trois exemples marqués « Exemple ». Hors ligne, l’écran le dit et peut montrer le dernier catalogue, en précisant qu’il peut être ancien. Les tables libres sont un compte enregistré, pas un capteur.
 - Le tableau et le classement non officiel appartiennent à la salle. Le lien `#tableau/<code>` ne contient pas de numéro. Élimination directe, points 100 / 60 / 30 / 5. La licence FECABI reste un numéro affiché, sans voyant vérifié.
 - Note juridique et feuille d’installation : [`11-note-juridique.md`](11-note-juridique.md), [`12-installation-tablette.md`](12-installation-tablette.md).
 
-Ce qui n’est pas fait, et ne doit pas être annoncé comme fait : débit Orange ou MTN, déploiement de production, secrets cloud, sauvegardes Postgres réellement lancées, surveillance branchée sur les salles, avis d’un conseil. Le comptoir refuse `NODE_ENV=production`. Ce n’est pas une caisse certifiée. Aucune salle camerounaise n’a été inventée dans le catalogue.
+Le déploiement Cloudflare/GKE/Cloud SQL et les alertes Slack sont décrits dans Terraform pour le staging, mais aucun cloud apply ni déploiement réel n’a été exécuté. Il reste à créer l’environnement staging isolé, configurer le projet Pages et le domaine personnalisé, fournir les secrets, puis tester la livraison des alertes et les sauvegardes. Le comptoir persiste tout son domaine dans un agrégat JSONB verrouillé : c’est un pont MVP, pas une isolation tenant/RLS normalisée ni une conception pour un gros volume d’écritures. Ce qui n’est pas fait : débit Orange ou MTN, déploiement de production, validation par un conseil. Ce n’est pas une caisse certifiée. Aucune salle camerounaise n’a été inventée dans le catalogue.
 
-La liste ci-dessous est le cahier des écarts tel qu’il a été écrit avant cette mise en place. Les points 1 à 5 de l’ordre de construction sont couverts en local par le comptoir. Le point 6 (déploiement réellement exécuté) reste ouvert. Le texte juridique du dépôt ne remplace pas un conseil.
+Les sections qui suivent conservent le cahier des écarts initial, rédigé avant le serveur comptoir et la persistance PostgreSQL. Elles expliquent l’historique des décisions et ne sont pas un inventaire à jour des fonctionnalités. Le déploiement staging réel reste ouvert. Le texte juridique du dépôt ne remplace pas un conseil.
 
 ---
 
@@ -79,9 +79,9 @@ Les joueurs ouvrent le tableau du soir depuis un lien, sans que l’adresse cont
 
 Le numéro de licence reste visible sur le profil. Un contrôle officiel n’existe que le jour où la FECABI en publie un. fecabi.org ne fournit pas d’API de licence à cette application. Le joueur enregistre un numéro dans le cahier local. L’actualité passe par `/v1/public/fecabi/news` et reste sur les articles déjà enregistrés si la lecture échoue. Le numéro affiché doit le rester. Un voyant « vérifié » inventé serait faux.
 
-### Déploiement de production réellement passé
+### Écart historique : déploiement de production
 
-Une salle qui paie un abonnement doit ouvrir une adresse HTTPS dont les secrets, les sauvegardes et la surveillance sont en place. Les fichiers du pipeline, de Terraform, de Kubernetes et de Postgres sont dans le dépôt. Le workflow n’a pas tourné sur GitHub. Les secrets de production (Cloudflare, Sonar, registre) sont hors du git, ce qui est sain, et aucune exécution ne les a encore posés sur un environnement servi aux salles. Les sauvegardes Postgres et une surveillance branchée sur l’application des salles restent à faire tourner pour de vrai. L’observabilité Docker locale ne remplace pas cette surveillance.
+Ce texte décrit l’ancien objectif de déploiement, avant la configuration du chemin staging. Le workflow actuel n’a pas de job de production et le staging n’a pas encore été appliqué. Les sauvegardes PostgreSQL et la livraison Slack restent à vérifier après provisionnement. L’observabilité Docker locale ne remplace pas cette surveillance.
 
 ### Minimum juridique au Cameroun
 

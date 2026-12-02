@@ -1,4 +1,5 @@
 import { SESSION_KEY, type MeView, type PublicHall, type TMatch, type Tournament } from './domain';
+import { apiUrl } from './api-url';
 
 const TOKEN_KEY = 'cuesync.jeton';
 const PUBLIC_CACHE = 'cuesync.public.v1';
@@ -95,7 +96,7 @@ async function ask<T>(path: string, init: RequestInit = {}, token?: string | nul
   if (token) headers.set('authorization', `Bearer ${token}`);
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers });
+    res = await fetch(apiUrl(path), { ...init, headers });
   } catch {
     throw new ApiError(OFFLINE_ACCOUNT, true);
   }
@@ -144,7 +145,9 @@ export function loadCatalog(): Promise<PublicHall[]> {
 }
 
 export function loadBoard(code: string): Promise<PublicBoard> {
-  return ask<{ board: PublicBoard }>(`/produit/public/tableaux/${encodeURIComponent(code)}`).then((body) => body.board);
+  return ask<{ board: PublicBoard }>(`/produit/public/tableaux/${encodeURIComponent(code)}`).then(
+    (body) => body.board,
+  );
 }
 
 export interface HallPlan {
@@ -190,7 +193,11 @@ export function saveHall(
     plan?: HallPlan;
   },
 ): Promise<MeView> {
-  return ask(`/produit/salles/${encodeURIComponent(venueId)}`, { method: 'PATCH', body: JSON.stringify(patch) }, token);
+  return ask(
+    `/produit/salles/${encodeURIComponent(venueId)}`,
+    { method: 'PATCH', body: JSON.stringify(patch) },
+    token,
+  );
 }
 
 export function sellOnServer(
@@ -251,7 +258,12 @@ export function drawOnServer(token: string, venueId: string, names: string[]): P
   );
 }
 
-export function winOnServer(token: string, venueId: string, matchId: string, winnerId: string): Promise<MeView> {
+export function winOnServer(
+  token: string,
+  venueId: string,
+  matchId: string,
+  winnerId: string,
+): Promise<MeView> {
   return ask(
     `/produit/salles/${encodeURIComponent(venueId)}/tableau/${encodeURIComponent(matchId)}`,
     { method: 'POST', body: JSON.stringify({ winnerId }) },

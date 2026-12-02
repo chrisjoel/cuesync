@@ -1,0 +1,68 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: comptoir-migrations
+  namespace: cuesync
+  labels:
+    app.kubernetes.io/part-of: cuesync
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: comptoir-migrations
+        app.kubernetes.io/part-of: cuesync
+    spec:
+      serviceAccountName: comptoir
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.1
+          restartPolicy: Always
+          args:
+            - --structured-logs
+            - --private-ip
+            - --port=5432
+            - $(INSTANCE_CONNECTION_NAME)
+          env:
+            - name: INSTANCE_CONNECTION_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: cuesync-runtime
+                  key: INSTANCE_CONNECTION_NAME
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+      containers:
+        - name: migrate
+          image: comptoir-service
+          command: ['/repo/services/comptoir/node_modules/.bin/tsx', 'src/migrate.ts']
+          workingDir: /repo/services/comptoir
+          env:
+            - name: MIGRATIONS_DIR
+              value: /repo/infra/db/migrations
+            - name: MIGRATIONS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: MIGRATIONS_DATABASE_URL
+            - name: MIGRATIONS_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: MIGRATIONS_DATABASE_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']

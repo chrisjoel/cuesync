@@ -1,0 +1,30 @@
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: cuesync-staging-origin
+  namespace: cuesync
+spec:
+  domains:
+    - origin-api-staging.cuesync.app
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cuesync-api
+  namespace: cuesync
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: cuesync-staging-api-origin
+    networking.gke.io/managed-certificates: cuesync-staging-origin
+spec:
+  rules:
+    - host: origin-api-staging.cuesync.app
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: comptoir
+                port:
+                  number: 80

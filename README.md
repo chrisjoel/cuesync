@@ -57,7 +57,18 @@ Leave that window open, then use the addresses above.
 | `.github/workflows` | The checks that run when code is pushed. |
 | `docs` | The rest of the writing. Start at `docs/00-start-here.md`. |
 
-Running the app on your laptop does not start Kubernetes or the cloud. Those docs describe a deploy path. They are not the click-path of the hall screens.
+## Launch choices
+
+| Method | What it runs | Start |
+|---|---|---|
+| Local development | French PWA, local services, JSON-backed comptoir | `pnpm dev:stack`, then `pnpm --filter @cuesync/web dev` |
+| Docker Compose | PWA and comptoir backed by persistent local PostgreSQL | `docker compose up --build` |
+| Kind (Windows) | Local Kubernetes service stack; run the PWA separately | `.\scripts\kind-up.ps1`, then follow [`docs/07-kubernetes-in-this-project.md`](docs/07-kubernetes-in-this-project.md) |
+| Staging | GKE Autopilot, Cloud SQL, Cloudflare Worker and Pages; staging only | Manual GitHub Actions dispatch after the one-time setup in [`docs/05-cicd.md`](docs/05-cicd.md) |
+
+The staging workflow can apply Terraform. **No cloud apply has been run or approved in this session.** A separate explicit approval is required before any cloud-side apply. Use a dedicated staging GCP project and never point the staging workflow at production resources.
+
+The local developer path stores comptoir state in ignored JSON; Compose and Kubernetes use PostgreSQL. Staging's current comptoir persistence is a serialized JSONB aggregate: suitable for a low-volume MVP, not yet a normalized tenant/RLS data model. Payments are still recorded as payment methods and are not real Orange/MTN charges.
 
 ## Read next
 
@@ -65,7 +76,7 @@ Running the app on your laptop does not start Kubernetes or the cloud. Those doc
 2. [`docs/09-stack-et-documentation.md`](docs/09-stack-et-documentation.md) — technical stack and how the current French app works (accounts, till, bracket).
 3. [`docs/10-produit-fini.md`](docs/10-produit-fini.md) — what is still missing before selling the app to a hall (French).
 4. [`docs/03-edge-and-security.md`](docs/03-edge-and-security.md) — security of the cloud door, including holes that are still open.
-5. [`docs/05-cicd.md`](docs/05-cicd.md) — how a commit is checked and deployed, and how to run Prometheus, Grafana, and Loki locally.
+5. [`docs/05-cicd.md`](docs/05-cicd.md) — staging-only deployment setup, CI checks, monitoring and alerting.
 6. [`docs/01-architecture.md`](docs/01-architecture.md) — the cloud picture.
 7. [`docs/08-run-the-mvp.md`](docs/08-run-the-mvp.md) — start the service stack. Its "try it like a user" steps describe an older English screen. Use the start guide for the app you see today.
 

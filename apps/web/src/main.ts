@@ -164,7 +164,11 @@ function draw(): void {
 
 function fieldFocused(): boolean {
   const node = document.activeElement;
-  return node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement;
+  return (
+    node instanceof HTMLInputElement ||
+    node instanceof HTMLTextAreaElement ||
+    node instanceof HTMLSelectElement
+  );
 }
 
 function viewSignature(): string {
@@ -322,12 +326,16 @@ setInterval(() => {
   }
   const current = face();
   const showClock =
-    current.name === 'profil' || current.name === 'salle' || (current.name === 'gestion' && current.tab === 'caisse');
+    current.name === 'profil' ||
+    current.name === 'salle' ||
+    (current.name === 'gestion' && current.tab === 'caisse');
   if (showClock && db.tables.some((t) => t.expiresAt && t.status !== 'FREE')) draw();
 }, 1000);
 
 function beep(): void {
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Ctx =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return;
   const ctx = new Ctx();
   const osc = ctx.createOscillator();

@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: comptoir-migrations
+  namespace: cuesync
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: comptoir-migrations
+        app.kubernetes.io/part-of: cuesync
+    spec:
+      serviceAccountName: comptoir
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: comptoir-service
+          command: ['/repo/services/comptoir/node_modules/.bin/tsx', 'src/migrate.ts']
+          workingDir: /repo/services/comptoir
+          env:
+            - name: MIGRATIONS_DIR
+              value: /repo/infra/db/migrations
+            - name: MIGRATIONS_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: MIGRATIONS_DATABASE_URL
