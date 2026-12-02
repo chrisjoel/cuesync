@@ -45,7 +45,7 @@ jobs:
           terraform apply -input=false tfplan
 
       # 2. Kubernetes services
-      - uses: google-github-actions/get-gke-credentials@v2
+      - uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: cuesync-${{ inputs.environment }}
           location: ${{ vars.GCP_REGION }}
