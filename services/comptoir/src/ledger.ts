@@ -217,7 +217,8 @@ export function sell(
   const now = input.now ?? Date.now();
   const row = input.playerId ? loyaltyRow(book, input.venueId, input.playerId) : null;
   if (input.payment === 'LOYALTY') {
-    if (!row || row.rewardsAvailable < 1) return { ok: false, message: 'Pas de ticket offert sur cette salle.' };
+    if (!row || row.rewardsAvailable < 1)
+      return { ok: false, message: 'Pas de ticket offert sur cette salle.' };
     row.rewardsAvailable -= 1;
     row.rewardsUsed += 1;
   }
@@ -246,7 +247,8 @@ export function sell(
 
 export function playFrame(book: Book, venueId: string, tableId: string): Op {
   const table = book.tables.find((item) => item.id === tableId && item.venueId === venueId);
-  if (!table || table.remainingGames == null) return { ok: false, message: 'Pas de partie en cours sur cette table.' };
+  if (!table || table.remainingGames == null)
+    return { ok: false, message: 'Pas de partie en cours sur cette table.' };
   table.remainingGames -= 1;
   if (table.remainingGames <= 0) freeTable(table);
   return { ok: true };
@@ -297,7 +299,13 @@ export function openShift(book: Book, venueId: string, now = Date.now()): void {
   });
 }
 
-export function closeShift(book: Book, venueId: string, declared: number, notes: string, now = Date.now()): Op {
+export function closeShift(
+  book: Book,
+  venueId: string,
+  declared: number,
+  notes: string,
+  now = Date.now(),
+): Op {
   const shift = book.shifts.find((item) => item.venueId === venueId && item.closedAt == null);
   if (!shift) return { ok: false, message: 'Aucun service ouvert.' };
   shift.expected = book.txs
@@ -326,7 +334,9 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function placeWinner(matches: TMatch[], match: TMatch): void {
-  const next = matches.find((item) => item.round === match.round + 1 && item.order === Math.floor(match.order / 2));
+  const next = matches.find(
+    (item) => item.round === match.round + 1 && item.order === Math.floor(match.order / 2),
+  );
   if (!next || !match.winnerId) return;
   if (match.order % 2 === 0) next.player1Id = match.winnerId;
   else next.player2Id = match.winnerId;
@@ -358,7 +368,8 @@ export function buildBracket(tournamentId: string, playerIds: string[]): TMatch[
       });
     }
   }
-  for (const match of matches.filter((item) => item.status === 'DONE' && item.winnerId)) placeWinner(matches, match);
+  for (const match of matches.filter((item) => item.status === 'DONE' && item.winnerId))
+    placeWinner(matches, match);
   return matches;
 }
 
@@ -382,7 +393,9 @@ export function awardPoints(book: Book, tournament: Tournament, now = Date.now()
   const semiLosers = semis
     .map((item) => (item.winnerId === item.player1Id ? item.player2Id : item.player1Id))
     .filter((id): id is string => Boolean(id));
-  const everyone = new Set(mine.flatMap((item) => [item.player1Id, item.player2Id]).filter((id): id is string => Boolean(id)));
+  const everyone = new Set(
+    mine.flatMap((item) => [item.player1Id, item.player2Id]).filter((id): id is string => Boolean(id)),
+  );
   const year = new Date(now).getFullYear();
   for (const playerId of everyone) {
     let points = 5;
@@ -418,7 +431,9 @@ export function drawBoard(book: Book, venue: Venue, names: string[], now = Date.
   }
   const ids = picked.map((name) => {
     const key = name.toLocaleLowerCase('fr');
-    const existing = book.players.find((item) => item.phone === '' && item.nickname.toLocaleLowerCase('fr') === key);
+    const existing = book.players.find(
+      (item) => item.phone === '' && item.nickname.toLocaleLowerCase('fr') === key,
+    );
     if (existing) return existing.id;
     const player: Player = {
       id: nid('p'),
@@ -457,12 +472,21 @@ export function drawBoard(book: Book, venue: Venue, names: string[], now = Date.
   return { ok: true };
 }
 
-export function winMatch(book: Book, venueId: string, matchId: string, winnerId: string, now = Date.now()): Op {
+export function winMatch(
+  book: Book,
+  venueId: string,
+  matchId: string,
+  winnerId: string,
+  now = Date.now(),
+): Op {
   const match = book.matches.find((item) => item.id === matchId);
   if (!match) return { ok: false, message: 'Match introuvable.' };
-  const tournament = book.tournaments.find((item) => item.id === match.tournamentId && item.venueId === venueId);
+  const tournament = book.tournaments.find(
+    (item) => item.id === match.tournamentId && item.venueId === venueId,
+  );
   if (!tournament || tournament.status === 'COMPLETED') return { ok: false, message: 'Tableau terminé.' };
-  if (!recordWinner(book.matches, matchId, winnerId)) return { ok: false, message: 'Ce vainqueur ne joue pas ce match.' };
+  if (!recordWinner(book.matches, matchId, winnerId))
+    return { ok: false, message: 'Ce vainqueur ne joue pas ce match.' };
   const mine = book.matches.filter((item) => item.tournamentId === tournament.id);
   const final = mine.reduce((a, b) => (a.round > b.round ? a : b));
   if (final.status === 'DONE' && final.winnerId) awardPoints(book, tournament, now);
@@ -473,7 +497,13 @@ function cover(normal: number, twelve: number): string {
   return `${normal} ${normal === 1 ? 'normale' : 'normales'} · ${twelve} ${twelve === 1 ? 'table 12 pieds' : 'tables 12 pieds'}`;
 }
 
-function makeTable(venueId: string, dimension: Dimension, index: number, price: number, quantity: number): Table {
+function makeTable(
+  venueId: string,
+  dimension: Dimension,
+  index: number,
+  price: number,
+  quantity: number,
+): Table {
   return {
     id: nid(dimension === 'NORMAL' ? 'tn' : 'ts'),
     venueId,
@@ -518,7 +548,8 @@ export function resizeTables(book: Book, venueId: string, plan: TablePlan): Op {
       table.unitQuantity = quantity;
     }
     if (count > mine.length) {
-      for (let n = mine.length + 1; n <= count; n++) book.tables.push(makeTable(venueId, dimension, n, price, quantity));
+      for (let n = mine.length + 1; n <= count; n++)
+        book.tables.push(makeTable(venueId, dimension, n, price, quantity));
       return;
     }
     const extra = mine.length - count;
@@ -590,7 +621,8 @@ export function hallView(book: Book, venueId: string, ownerPlayerId: string | nu
   const playerIds = new Set<string>();
   if (ownerPlayerId) playerIds.add(ownerPlayerId);
   for (const row of book.loyalty) if (row.venueId === venueId) playerIds.add(row.playerId);
-  for (const table of book.tables) if (table.venueId === venueId && table.playerId) playerIds.add(table.playerId);
+  for (const table of book.tables)
+    if (table.venueId === venueId && table.playerId) playerIds.add(table.playerId);
   for (const match of matches) {
     if (match.player1Id) playerIds.add(match.player1Id);
     if (match.player2Id) playerIds.add(match.player2Id);
@@ -605,7 +637,9 @@ export function hallView(book: Book, venueId: string, ownerPlayerId: string | nu
     tournaments,
     matches,
     scores: book.scores.filter((item) => item.venueId === venueId),
-    players: book.players.filter((item) => playerIds.has(item.id)).map((item) => ({ ...item, isVerifiedPro: false as const })),
+    players: book.players
+      .filter((item) => playerIds.has(item.id))
+      .map((item) => ({ ...item, isVerifiedPro: false as const })),
   };
 }
 
@@ -652,6 +686,10 @@ export function publicBoard(book: Book, code: string, year = new Date().getFullY
     players: book.players
       .filter((item) => ids.has(item.id))
       .map((item) => ({ id: item.id, nickname: item.nickname || item.fullName })),
-    scores: scores.map((item) => ({ playerId: item.playerId, points: item.points, seasonYear: item.seasonYear })),
+    scores: scores.map((item) => ({
+      playerId: item.playerId,
+      points: item.points,
+      seasonYear: item.seasonYear,
+    })),
   };
 }

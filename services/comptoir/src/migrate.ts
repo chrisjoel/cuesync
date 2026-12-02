@@ -22,7 +22,9 @@ try {
   `);
   const files = (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort();
   for (const name of files) {
-    const alreadyApplied = await client.query('SELECT 1 FROM cuesync_schema_migrations WHERE name = $1', [name]);
+    const alreadyApplied = await client.query('SELECT 1 FROM cuesync_schema_migrations WHERE name = $1', [
+      name,
+    ]);
     if (alreadyApplied.rowCount) continue;
 
     try {

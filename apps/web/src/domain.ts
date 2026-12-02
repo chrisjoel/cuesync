@@ -269,7 +269,12 @@ export function posterText(input: {
   players: number;
   rows: { round: string; left: string; right: string; winner: string | null }[];
 }): string {
-  const head = [input.title, [input.venue, input.date].filter(Boolean).join(' · '), 'Élimination directe', `${input.players} joueurs`];
+  const head = [
+    input.title,
+    [input.venue, input.date].filter(Boolean).join(' · '),
+    'Élimination directe',
+    `${input.players} joueurs`,
+  ];
   const body = input.rows.map((row) => {
     const pair = `${row.left} / ${row.right}`;
     return row.winner ? `${row.round} — ${pair} — ${row.winner}` : `${row.round} — ${pair}`;
@@ -416,7 +421,8 @@ export function sellTicket(db: Db, input: SaleInput): SaleResult {
   const now = input.now ?? Date.now();
   const loyalty = input.playerId ? ensureLoyalty(db, input.venueId, input.playerId) : null;
   if (input.payment === 'LOYALTY') {
-    if (!loyalty || loyalty.rewardsAvailable < 1) return { ok: false, error: 'Pas de ticket offert sur cette salle.' };
+    if (!loyalty || loyalty.rewardsAvailable < 1)
+      return { ok: false, error: 'Pas de ticket offert sur cette salle.' };
     loyalty.rewardsAvailable -= 1;
     loyalty.rewardsUsed += 1;
   }
@@ -460,7 +466,8 @@ export function playFrame(db: Db, tableId: string): void {
 
 export function extendTime(db: Db, tableId: string, payment: Pay, now = Date.now()): SaleResult {
   const table = db.tables.find((t) => t.id === tableId);
-  if (!table || table.dimension !== 'TWELVE_FEET' || !table.expiresAt) return { ok: false, error: 'Pas un chrono en cours.' };
+  if (!table || table.dimension !== 'TWELVE_FEET' || !table.expiresAt)
+    return { ok: false, error: 'Pas un chrono en cours.' };
   const venue = db.venues.find((v) => v.id === table.venueId)!;
   const loyalty = table.playerId ? ensureLoyalty(db, table.venueId, table.playerId) : null;
   if (payment === 'LOYALTY') {
@@ -546,7 +553,9 @@ export function openShift(db: Db, venueId: string, now = Date.now()): void {
 }
 
 export function expectedSince(db: Db, venueId: string, from: number): number {
-  return db.txs.filter((t) => t.venueId === venueId && t.createdAt >= from).reduce((sum, t) => sum + t.amount, 0);
+  return db.txs
+    .filter((t) => t.venueId === venueId && t.createdAt >= from)
+    .reduce((sum, t) => sum + t.amount, 0);
 }
 
 export function closeShift(db: Db, venueId: string, declared: number, notes: string, now = Date.now()): void {
@@ -711,9 +720,33 @@ function seed(): Db {
     tournaments: [],
     matches: [],
     scores: [
-      { id: 'sc1', playerId: 'p-mb', venueId: 'v-essos', tournamentId: 'past', seasonYear: 2026, points: 100, createdAt: Date.now() },
-      { id: 'sc2', playerId: 'p-ng', venueId: 'v-bastos', tournamentId: 'past', seasonYear: 2026, points: 60, createdAt: Date.now() },
-      { id: 'sc3', playerId: 'p-jo', venueId: 'v-bastos', tournamentId: 'past', seasonYear: 2026, points: 5, createdAt: Date.now() },
+      {
+        id: 'sc1',
+        playerId: 'p-mb',
+        venueId: 'v-essos',
+        tournamentId: 'past',
+        seasonYear: 2026,
+        points: 100,
+        createdAt: Date.now(),
+      },
+      {
+        id: 'sc2',
+        playerId: 'p-ng',
+        venueId: 'v-bastos',
+        tournamentId: 'past',
+        seasonYear: 2026,
+        points: 60,
+        createdAt: Date.now(),
+      },
+      {
+        id: 'sc3',
+        playerId: 'p-jo',
+        venueId: 'v-bastos',
+        tournamentId: 'past',
+        seasonYear: 2026,
+        points: 5,
+        createdAt: Date.now(),
+      },
     ],
     news: [
       {
@@ -777,7 +810,8 @@ function plainText(value: string): string {
 
 function rendered(value: unknown): string {
   if (typeof value === 'string') return value;
-  if (value && typeof value === 'object' && 'rendered' in value) return String((value as { rendered: unknown }).rendered ?? '');
+  if (value && typeof value === 'object' && 'rendered' in value)
+    return String((value as { rendered: unknown }).rendered ?? '');
   return '';
 }
 
@@ -823,7 +857,12 @@ export function fecabiPostsFromApi(payload: unknown): NewsPost[] {
     const day = typeof row.publishedAt === 'string' ? row.publishedAt.slice(0, 10) : '';
     const rawId = typeof row.id === 'string' ? row.id : title;
     posts.push({
-      id: `fecabi-${rawId.replace(/^fecabi-/, '').replace(/[^\w-]/g, '').slice(0, 24) || 'post'}`,
+      id: `fecabi-${
+        rawId
+          .replace(/^fecabi-/, '')
+          .replace(/[^\w-]/g, '')
+          .slice(0, 24) || 'post'
+      }`,
       title,
       summary: summary || 'Article publié sur fecabi.org.',
       externalUrl,
@@ -868,7 +907,10 @@ export async function refreshFecabiNews(): Promise<{ posts: NewsPost[] | null; m
  * que si le gérant a passé la salle en direct et que l’URL est un flux autorisé.
  * Un champ absent (ancienne sauvegarde) compte comme éteint.
  */
-export function venueOnAir(venue: { liveUrl?: string | null; liveOn?: boolean | null }): StreamProvider | null {
+export function venueOnAir(venue: {
+  liveUrl?: string | null;
+  liveOn?: boolean | null;
+}): StreamProvider | null {
   if (venue.liveOn !== true) return null;
   return streamProvider(typeof venue.liveUrl === 'string' ? venue.liveUrl : '');
 }

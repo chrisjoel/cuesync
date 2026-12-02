@@ -97,7 +97,8 @@ function articlePath(url: string): boolean {
   const parsed = new URL(url);
   const path = parsed.pathname.toLowerCase();
   const denied = ['/feed', '/wp-json', '/wp-admin', '/wp-login.php', '/xmlrpc.php', '/cdn-cgi'];
-  if (denied.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(prefix))) return false;
+  if (denied.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(prefix)))
+    return false;
   if (path !== '/' && path !== '') return true;
   return parsed.searchParams.has('p') || parsed.searchParams.has('page_id');
 }
@@ -229,7 +230,7 @@ export function robotsAllows(body: string, path: string): boolean {
 
   let bestScore = 0;
   let specific: RobotRule[] = [];
-  let wildcard: RobotRule[] = [];
+  const wildcard: RobotRule[] = [];
   for (const group of groups) {
     const score = specificity(group.agents);
     if (score > bestScore) {
@@ -297,7 +298,8 @@ const CANDIDATES = [
 
 async function collect(fetchImpl: typeof fetch): Promise<{ status: number; body: FecabiPayload }> {
   const robots = await readAllowed(ROBOTS_URL, fetchImpl);
-  const rules = robots && robots !== 'blocked' && robots.status >= 200 && robots.status < 300 ? robots.body : null;
+  const rules =
+    robots && robots !== 'blocked' && robots.status >= 200 && robots.status < 300 ? robots.body : null;
   let blocked = 0;
   let answered = false;
   for (const page of CANDIDATES) {
@@ -316,7 +318,8 @@ async function collect(fetchImpl: typeof fetch): Promise<{ status: number; body:
         : fecabiPostsFromHtml(res.body);
     if (posts.length) return { status: 200, body: { posts } };
   }
-  if (blocked === CANDIDATES.length) return { status: 200, body: { posts: [], message: FECABI_ROBOTS_MESSAGE } };
+  if (blocked === CANDIDATES.length)
+    return { status: 200, body: { posts: [], message: FECABI_ROBOTS_MESSAGE } };
   if (!answered) return { status: 503, body: { posts: [], message: FECABI_DOWN_MESSAGE } };
   return { status: 200, body: { posts: [], message: FECABI_EMPTY_MESSAGE } };
 }

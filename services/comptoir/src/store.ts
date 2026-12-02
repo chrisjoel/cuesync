@@ -162,7 +162,9 @@ export class ComptoirStore {
       },
       loyalty,
       activeTables,
-      relatedVenues: this.book.venues.filter((item) => venueIds.has(item.id)).map((item) => ({ ...item, sample: false })),
+      relatedVenues: this.book.venues
+        .filter((item) => venueIds.has(item.id))
+        .map((item) => ({ ...item, sample: false })),
       cahier: account.venueId ? hallView(this.book, account.venueId, account.playerId) : null,
     };
   }
@@ -253,10 +255,7 @@ export class ComptoirStore {
     return publicBoard(this.book, code);
   }
 
-  async createHall(
-    account: AccountRec,
-    input: Parameters<typeof createVenue>[2],
-  ): Promise<Result<Me>> {
+  async createHall(account: AccountRec, input: Parameters<typeof createVenue>[2]): Promise<Result<Me>> {
     if (account.venueId) return fail(409, 'Ce compte a déjà une salle.');
     const created = createVenue(this.book, account.id, input);
     if (!created.ok) return fail(400, created.message);
@@ -349,12 +348,7 @@ export class ComptoirStore {
     return { ok: true, value: this.me(account) };
   }
 
-  async prolong(
-    account: AccountRec,
-    venueId: string,
-    tableId: string,
-    payment: Pay,
-  ): Promise<Result<Me>> {
+  async prolong(account: AccountRec, venueId: string, tableId: string, payment: Pay): Promise<Result<Me>> {
     if (!this.owned(account, venueId)) return fail(404, 'Salle introuvable.');
     const extended = extendTime(this.book, venueId, tableId, payment);
     if (!extended.ok) return fail(409, extended.message);

@@ -56,13 +56,7 @@ export function bracketTree(
   for (let round = 1; round <= rounds; round++) {
     const count = matches.filter((m) => m.round === round).length;
     const head = place(round, 0);
-    board.append(
-      el(
-        'p',
-        { class: 'round-label', style: `left:${head.x}px;top:0` },
-        roundName(count),
-      ),
-    );
+    board.append(el('p', { class: 'round-label', style: `left:${head.x}px;top:0` }, roundName(count)));
   }
   for (const match of matches) {
     const { x, y } = place(match.round, match.order);

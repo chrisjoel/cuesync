@@ -12,12 +12,19 @@
         --line: #c4c4c0;
         --panel: #ececea;
       }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
       body {
         background: var(--page);
         color: var(--ink);
-        font: 400 16px/1.45 "Segoe UI", sans-serif;
+        font:
+          400 16px/1.45 'Segoe UI',
+          sans-serif;
       }
       .page {
         max-width: 1080px;
@@ -30,14 +37,19 @@
       }
       .kicker {
         margin: 0 0 8px;
-        font: 600 12px/1.3 "Segoe UI", sans-serif;
+        font:
+          600 12px/1.3 'Segoe UI',
+          sans-serif;
         letter-spacing: 0.14em;
         text-transform: uppercase;
         color: var(--quiet);
       }
       h1 {
         margin: 0 0 10px;
-        font: 400 32px/1.05 Georgia, "Times New Roman", serif;
+        font:
+          400 32px/1.05 Georgia,
+          'Times New Roman',
+          serif;
         letter-spacing: -0.02em;
       }
       .lede {
@@ -58,11 +70,16 @@
       }
       .option h2 {
         margin: 0 0 4px;
-        font: 400 24px/1.1 Georgia, "Times New Roman", serif;
+        font:
+          400 24px/1.1 Georgia,
+          'Times New Roman',
+          serif;
       }
       .index {
         margin: 0 0 12px;
-        font: 600 12px/1.3 "Segoe UI", sans-serif;
+        font:
+          600 12px/1.3 'Segoe UI',
+          sans-serif;
         letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--quiet);
@@ -122,7 +139,10 @@
         font-size: 13px;
       }
       .brand {
-        font: 400 18px/1 Georgia, "Times New Roman", serif;
+        font:
+          400 18px/1 Georgia,
+          'Times New Roman',
+          serif;
       }
       .who {
         font-size: 12px;
@@ -130,7 +150,10 @@
       }
       .screen h3 {
         margin: 0 0 6px;
-        font: 400 17px/1.25 Georgia, "Times New Roman", serif;
+        font:
+          400 17px/1.25 Georgia,
+          'Times New Roman',
+          serif;
       }
       .fine {
         margin: 0 0 14px;
@@ -150,13 +173,16 @@
       }
       .hall h4 {
         margin: 0;
-        font: 600 15px/1.25 "Segoe UI", sans-serif;
+        font:
+          600 15px/1.25 'Segoe UI',
+          sans-serif;
       }
       .dist {
         font-size: 12px;
         white-space: nowrap;
       }
-      .meta, .status {
+      .meta,
+      .status {
         margin: 4px 0 0;
         font-size: 12.5px;
         line-height: 1.35;
@@ -183,7 +209,9 @@
         border: 0;
         border-radius: 8px;
         padding: 10px 12px;
-        font: 600 14px/1 "Segoe UI", sans-serif;
+        font:
+          600 14px/1 'Segoe UI',
+          sans-serif;
         cursor: default;
       }
       .note {
@@ -192,31 +220,94 @@
         font-size: 13px;
       }
 
-      .pierre .screen { background: #e4dfd6; color: #2c2926; }
-      .pierre .fine, .pierre .who, .pierre .meta, .pierre .dist, .pierre .link { color: #6f6860; }
-      .pierre .hall { background: #f7f4ef; border-color: #d5cfc6; }
-      .pierre .status { color: #3a3632; }
-      .pierre .price strong { color: #8c6452; }
-      .pierre .go { background: #8c6452; color: #fbf8f5; }
+      .pierre .screen {
+        background: #e4dfd6;
+        color: #2c2926;
+      }
+      .pierre .fine,
+      .pierre .who,
+      .pierre .meta,
+      .pierre .dist,
+      .pierre .link {
+        color: #6f6860;
+      }
+      .pierre .hall {
+        background: #f7f4ef;
+        border-color: #d5cfc6;
+      }
+      .pierre .status {
+        color: #3a3632;
+      }
+      .pierre .price strong {
+        color: #8c6452;
+      }
+      .pierre .go {
+        background: #8c6452;
+        color: #fbf8f5;
+      }
 
-      .encre .screen { background: #eef1f4; color: #1c1f24; }
-      .encre .fine, .encre .who, .encre .meta, .encre .dist, .encre .link { color: #5c6570; }
-      .encre .hall { background: #f7f8fa; border-color: #d5dae0; }
-      .encre .status { color: #2a3038; }
-      .encre .price strong { color: #3d5166; }
-      .encre .go { background: #3d5166; color: #f4f7f8; }
+      .encre .screen {
+        background: #eef1f4;
+        color: #1c1f24;
+      }
+      .encre .fine,
+      .encre .who,
+      .encre .meta,
+      .encre .dist,
+      .encre .link {
+        color: #5c6570;
+      }
+      .encre .hall {
+        background: #f7f8fa;
+        border-color: #d5dae0;
+      }
+      .encre .status {
+        color: #2a3038;
+      }
+      .encre .price strong {
+        color: #3d5166;
+      }
+      .encre .go {
+        background: #3d5166;
+        color: #f4f7f8;
+      }
 
-      .craie .screen { background: #e6e7e4; color: #141414; }
-      .craie .fine, .craie .who, .craie .meta, .craie .dist, .craie .link { color: #5a5c58; }
-      .craie .hall { background: #f4f5f2; border-color: #d2d3cf; }
-      .craie .status { color: #222222; }
-      .craie .price strong { color: #5f5e45; }
-      .craie .go { background: #5f5e45; color: #f7f7f3; }
+      .craie .screen {
+        background: #e6e7e4;
+        color: #141414;
+      }
+      .craie .fine,
+      .craie .who,
+      .craie .meta,
+      .craie .dist,
+      .craie .link {
+        color: #5a5c58;
+      }
+      .craie .hall {
+        background: #f4f5f2;
+        border-color: #d2d3cf;
+      }
+      .craie .status {
+        color: #222222;
+      }
+      .craie .price strong {
+        color: #5f5e45;
+      }
+      .craie .go {
+        background: #5f5e45;
+        color: #f7f7f3;
+      }
 
       @media (max-width: 720px) {
-        .options { grid-template-columns: 1fr; }
-        .why { min-height: 0; }
-        h1 { font-size: 32px; }
+        .options {
+          grid-template-columns: 1fr;
+        }
+        .why {
+          min-height: 0;
+        }
+        h1 {
+          font-size: 32px;
+        }
       }
     </style>
   </head>
@@ -226,7 +317,8 @@
         <p class="kicker">CueSync · aperçu seulement</p>
         <h1>Trois palettes sobres</h1>
         <p class="lede">
-          Même écran, trois climats. Le fond reste neutre, le texte proche du noir, et une seule couleur discrète sert le bouton et le tarif. Rien de ceci n’est appliqué à l’application.
+          Même écran, trois climats. Le fond reste neutre, le texte proche du noir, et une seule couleur
+          discrète sert le bouton et le tarif. Rien de ceci n’est appliqué à l’application.
         </p>
       </header>
 
@@ -234,18 +326,20 @@
         <article class="option pierre">
           <p class="index">01</p>
           <h2>Pierre</h2>
-          <p class="why">Gris pierre chaud, texte charbon, argile mate. Chaleureux sans papier crème ni or.</p>
+          <p class="why">
+            Gris pierre chaud, texte charbon, argile mate. Chaleureux sans papier crème ni or.
+          </p>
           <div class="swatches">
             <div class="swatch">
-              <div class="chip" style="background:#e4dfd6"></div>
+              <div class="chip" style="background: #e4dfd6"></div>
               <div><b>Sol</b><span>#E4DFD6</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#2c2926"></div>
+              <div class="chip" style="background: #2c2926"></div>
               <div><b>Texte</b><span>#2C2926</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#8c6452"></div>
+              <div class="chip" style="background: #8c6452"></div>
               <div><b>Accent</b><span>#8C6452</span></div>
             </div>
           </div>
@@ -264,7 +358,10 @@
                 </div>
                 <p class="meta">Bastos · Yaoundé · 14h – minuit</p>
                 <p class="status">3 normales libres · 1 table 12 pieds libre</p>
-                <p class="price">Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA / 30 min</p>
+                <p class="price">
+                  Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA /
+                  30 min
+                </p>
                 <span class="link">Itinéraire</span>
                 <button class="go" type="button">Voir la salle</button>
               </article>
@@ -278,15 +375,15 @@
           <p class="why">Blanc cassé froid, encre, un seul bleu-gris profond. Calme, presque documentaire.</p>
           <div class="swatches">
             <div class="swatch">
-              <div class="chip" style="background:#eef1f4"></div>
+              <div class="chip" style="background: #eef1f4"></div>
               <div><b>Sol</b><span>#EEF1F4</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#1c1f24"></div>
+              <div class="chip" style="background: #1c1f24"></div>
               <div><b>Texte</b><span>#1C1F24</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#3d5166"></div>
+              <div class="chip" style="background: #3d5166"></div>
               <div><b>Accent</b><span>#3D5166</span></div>
             </div>
           </div>
@@ -305,7 +402,10 @@
                 </div>
                 <p class="meta">Bastos · Yaoundé · 14h – minuit</p>
                 <p class="status">3 normales libres · 1 table 12 pieds libre</p>
-                <p class="price">Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA / 30 min</p>
+                <p class="price">
+                  Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA /
+                  30 min
+                </p>
                 <span class="link">Itinéraire</span>
                 <button class="go" type="button">Voir la salle</button>
               </article>
@@ -316,18 +416,20 @@
         <article class="option craie">
           <p class="index">03</p>
           <h2>Craie</h2>
-          <p class="why">Papier gris légèrement froid, noir franc, olive séchée en touche unique. Loin du vert billard.</p>
+          <p class="why">
+            Papier gris légèrement froid, noir franc, olive séchée en touche unique. Loin du vert billard.
+          </p>
           <div class="swatches">
             <div class="swatch">
-              <div class="chip" style="background:#e6e7e4"></div>
+              <div class="chip" style="background: #e6e7e4"></div>
               <div><b>Sol</b><span>#E6E7E4</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#141414"></div>
+              <div class="chip" style="background: #141414"></div>
               <div><b>Texte</b><span>#141414</span></div>
             </div>
             <div class="swatch">
-              <div class="chip" style="background:#5f5e45"></div>
+              <div class="chip" style="background: #5f5e45"></div>
               <div><b>Accent</b><span>#5F5E45</span></div>
             </div>
           </div>
@@ -346,7 +448,10 @@
                 </div>
                 <p class="meta">Bastos · Yaoundé · 14h – minuit</p>
                 <p class="status">3 normales libres · 1 table 12 pieds libre</p>
-                <p class="price">Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA / 30 min</p>
+                <p class="price">
+                  Normale <strong>1 000</strong> FCFA / 3 parties<br />12 pieds <strong>2 000</strong> FCFA /
+                  30 min
+                </p>
                 <span class="link">Itinéraire</span>
                 <button class="go" type="button">Voir la salle</button>
               </article>

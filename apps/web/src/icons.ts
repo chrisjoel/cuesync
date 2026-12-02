@@ -52,15 +52,6 @@ function circle(cx: number, cy: number, r: number, fill = false): SVGCircleEleme
   return node;
 }
 
-function line(x1: number, y1: number, x2: number, y2: number): SVGLineElement {
-  const node = document.createElementNS(NS, 'line');
-  node.setAttribute('x1', String(x1));
-  node.setAttribute('y1', String(y1));
-  node.setAttribute('x2', String(x2));
-  node.setAttribute('y2', String(y2));
-  return node;
-}
-
 function rect(x: number, y: number, w: number, h: number, rx = 0): SVGRectElement {
   const node = document.createElementNS(NS, 'rect');
   node.setAttribute('x', String(x));
@@ -95,7 +86,10 @@ function parts(name: IconName): SVGElement[] {
     case 'mtn':
       return [path('M4 17V7l8 7 8-7v10')];
     case 'gift':
-      return [rect(4, 11, 16, 9, 1.5), path('M12 11v9M4 14.5h16M12 11c-2 0-3.5-2-2.2-3.4S12 8.2 12 11c0-2.8 2.6-3.6 3.8-2.4S14 11 12 11')];
+      return [
+        rect(4, 11, 16, 9, 1.5),
+        path('M12 11v9M4 14.5h16M12 11c-2 0-3.5-2-2.2-3.4S12 8.2 12 11c0-2.8 2.6-3.6 3.8-2.4S14 11 12 11'),
+      ];
     case 'table':
       return [
         rect(3, 6, 18, 12, 2),
@@ -113,6 +107,11 @@ function parts(name: IconName): SVGElement[] {
     case 'clock':
       return [circle(12, 12, 8), path('M12 8v4.5l3 2')];
     case 'list':
-      return [path('M8 7h12M8 12h12M8 17h12'), circle(4.5, 7, 1, true), circle(4.5, 12, 1, true), circle(4.5, 17, 1, true)];
+      return [
+        path('M8 7h12M8 12h12M8 17h12'),
+        circle(4.5, 7, 1, true),
+        circle(4.5, 12, 1, true),
+        circle(4.5, 17, 1, true),
+      ];
   }
 }

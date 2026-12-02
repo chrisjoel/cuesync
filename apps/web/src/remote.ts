@@ -145,7 +145,9 @@ export function loadCatalog(): Promise<PublicHall[]> {
 }
 
 export function loadBoard(code: string): Promise<PublicBoard> {
-  return ask<{ board: PublicBoard }>(`/produit/public/tableaux/${encodeURIComponent(code)}`).then((body) => body.board);
+  return ask<{ board: PublicBoard }>(`/produit/public/tableaux/${encodeURIComponent(code)}`).then(
+    (body) => body.board,
+  );
 }
 
 export interface HallPlan {
@@ -191,7 +193,11 @@ export function saveHall(
     plan?: HallPlan;
   },
 ): Promise<MeView> {
-  return ask(`/produit/salles/${encodeURIComponent(venueId)}`, { method: 'PATCH', body: JSON.stringify(patch) }, token);
+  return ask(
+    `/produit/salles/${encodeURIComponent(venueId)}`,
+    { method: 'PATCH', body: JSON.stringify(patch) },
+    token,
+  );
 }
 
 export function sellOnServer(
@@ -252,7 +258,12 @@ export function drawOnServer(token: string, venueId: string, names: string[]): P
   );
 }
 
-export function winOnServer(token: string, venueId: string, matchId: string, winnerId: string): Promise<MeView> {
+export function winOnServer(
+  token: string,
+  venueId: string,
+  matchId: string,
+  winnerId: string,
+): Promise<MeView> {
   return ask(
     `/produit/salles/${encodeURIComponent(venueId)}/tableau/${encodeURIComponent(matchId)}`,
     { method: 'POST', body: JSON.stringify({ winnerId }) },

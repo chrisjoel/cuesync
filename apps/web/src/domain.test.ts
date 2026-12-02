@@ -111,8 +111,20 @@ describe('encaissement unique', () => {
   it('occupe la table, écrit la caisse et débloque la fidélité au 10e ticket', () => {
     const db = fresh();
     const table = db.tables.find((t) => t.dimension === 'NORMAL')!;
-    db.loyalty.push({ venueId: 'v-bastos', playerId: 'p-jo', ticketsCount: 9, rewardsAvailable: 0, rewardsUsed: 0 });
-    const result = sellTicket(db, { venueId: 'v-bastos', tableId: table.id, playerId: 'p-jo', payment: 'CASH', now: 1_000 });
+    db.loyalty.push({
+      venueId: 'v-bastos',
+      playerId: 'p-jo',
+      ticketsCount: 9,
+      rewardsAvailable: 0,
+      rewardsUsed: 0,
+    });
+    const result = sellTicket(db, {
+      venueId: 'v-bastos',
+      tableId: table.id,
+      playerId: 'p-jo',
+      payment: 'CASH',
+      now: 1_000,
+    });
     expect(result).toEqual({ ok: true, rewardUnlocked: true });
     expect(table.status).toBe('OCCUPIED');
     expect(table.remainingGames).toBe(3);
@@ -123,7 +135,12 @@ describe('encaissement unique', () => {
   it('refuse un paiement fidélité sans récompense', () => {
     const db = fresh();
     const table = db.tables.find((t) => t.dimension === 'TWELVE_FEET')!;
-    const result = sellTicket(db, { venueId: 'v-bastos', tableId: table.id, playerId: 'p-jo', payment: 'LOYALTY' });
+    const result = sellTicket(db, {
+      venueId: 'v-bastos',
+      tableId: table.id,
+      playerId: 'p-jo',
+      payment: 'LOYALTY',
+    });
     expect(result.ok).toBe(false);
     expect(table.status).toBe('FREE');
     expect(db.txs).toHaveLength(0);
@@ -193,8 +210,26 @@ describe('affiche', () => {
   it('writes a single-elimination poster without phone numbers', () => {
     const db = fresh();
     db.players.push(
-      { id: 'a', phone: '677000001', fullName: 'Jo', nickname: 'Jo', city: '', region: '', fecabiLicense: '', isVerifiedPro: false },
-      { id: 'b', phone: '699000002', fullName: 'Ngono', nickname: 'Ngono', city: '', region: '', fecabiLicense: '', isVerifiedPro: false },
+      {
+        id: 'a',
+        phone: '677000001',
+        fullName: 'Jo',
+        nickname: 'Jo',
+        city: '',
+        region: '',
+        fecabiLicense: '',
+        isVerifiedPro: false,
+      },
+      {
+        id: 'b',
+        phone: '699000002',
+        fullName: 'Ngono',
+        nickname: 'Ngono',
+        city: '',
+        region: '',
+        fecabiLicense: '',
+        isVerifiedPro: false,
+      },
     );
     const matches = buildBracket('t1', ['a', 'b'], () => 0);
     const rows = posterRows(db, matches);
