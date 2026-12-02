@@ -14,7 +14,7 @@
     "@cuesync/contracts": "workspace:*",
     "@cuesync/service-kit": "workspace:*",
     "fastify": "^5.12.8",
-    "ioredis": "^5.8.2",
+    "ioredis": "^6.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
