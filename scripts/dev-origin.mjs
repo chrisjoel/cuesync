@@ -2,6 +2,8 @@
 // The edge gateway forwards every authenticated request here; we pick a service by path prefix and stream the answer back
 // (streaming matters: /v1/leaderboard/stream is Server-Sent Events and must not be buffered).
 import http from 'node:http';
+import process from 'node:process';
+import { URL } from 'node:url';
 
 const ROUTES = [
   ['/v1/sync', 8081],
@@ -26,13 +28,22 @@ const HOP_BY_HOP_HEADERS = [
   'upgrade',
 ];
 
+function containsControlCharacters(value) {
+  for (const character of value) {
+    const code = character.codePointAt(0);
+    if (code !== undefined && (code < 32 || code === 127)) return true;
+  }
+  return false;
+}
+
 export function parseRequestTarget(raw) {
   if (
     typeof raw !== 'string' ||
     !raw.startsWith('/') ||
     raw.startsWith('//') ||
     raw.includes('#') ||
-    /[\u0000-\u001f\u007f\\]/.test(raw)
+    containsControlCharacters(raw) ||
+    raw.includes('\\')
   ) {
     return null;
   }
@@ -46,7 +57,7 @@ export function parseRequestTarget(raw) {
         decoded === '..' ||
         decoded.includes('/') ||
         decoded.includes('\\') ||
-        /[\u0000-\u001f\u007f]/.test(decoded)
+        containsControlCharacters(decoded)
       ) {
         return null;
       }
@@ -76,6 +87,29 @@ function stripHopByHopHeaders(headers) {
   return filtered;
 }
 
+export function safeRedirectLocation(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.includes('\\')) return null;
+  for (const character of value) {
+    const code = character.codePointAt(0);
+    if (code !== undefined && (code <= 32 || code === 127)) return null;
+  }
+  try {
+    const location = new URL(value, 'http://127.0.0.1');
+    if (location.origin !== 'http://127.0.0.1' || location.pathname.startsWith('//')) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeUpstreamHeaders(headers) {
+  const filtered = stripHopByHopHeaders(headers);
+  if ('location' in filtered && safeRedirectLocation(filtered.location) === null) {
+    delete filtered.location;
+  }
+  return filtered;
+}
+
 export function startOrigin(port = 8080) {
   const server = http.createServer((req, res) => {
     const target = parseRequestTarget(req.url);
@@ -97,7 +131,7 @@ export function startOrigin(port = 8080) {
         headers: stripHopByHopHeaders(req.headers),
       },
       (r) => {
-        res.writeHead(r.statusCode ?? 502, stripHopByHopHeaders(r.headers));
+        res.writeHead(r.statusCode ?? 502, sanitizeUpstreamHeaders(r.headers));
         r.pipe(res);
       },
     );

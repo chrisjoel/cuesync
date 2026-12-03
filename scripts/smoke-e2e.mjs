@@ -2,6 +2,15 @@
 // phone-like client -> edge gateway (JWT) -> origin -> services, plus the Durable Object live queue.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { URL } from 'node:url';
+import process from 'node:process';
+import { console } from 'node:console';
+
+function withoutTrailingSlashes(pathname) {
+  let end = pathname.length;
+  while (end > 0 && pathname[end - 1] === '/') end -= 1;
+  return pathname.slice(0, end);
+}
 
 function endpointBase(value, name) {
   let url;
@@ -13,21 +22,22 @@ function endpointBase(value, name) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
     throw new Error(`${name} must not contain credentials, a query, or a fragment`);
   }
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  return url.origin + withoutTrailingSlashes(url.pathname);
 }
 
 const GW = endpointBase(process.env.GATEWAY ?? 'http://127.0.0.1:8787', 'GATEWAY');
 const AUTH = endpointBase(process.env.AUTH ?? 'http://127.0.0.1:8788', 'AUTH');
 
+function formatRequestFailure(target) {
+  return 'Smoke-test request failed for ' + target.origin + target.pathname;
+}
+
 async function fetchWithoutQueryLeak(url, options) {
   try {
-    return await fetch(url, options);
-  } catch (error) {
+    return await globalThis.fetch(url, options);
+  } catch {
     const target = new URL(url);
-    const code = error?.cause?.code;
-    throw new Error(
-      `Smoke-test request failed for ${target.origin}${target.pathname}${code ? ` (${code})` : ''}`,
-    );
+    throw new Error(formatRequestFailure(target));
   }
 }
 
@@ -44,7 +54,10 @@ const j = async (url, init = {}, token) => {
   return { status: res.status, body: text ? JSON.parse(text) : null };
 };
 let n = 0;
-const step = (name) => console.log(`ok ${++n} - ${name}`);
+const step = (name) => {
+  n += 1;
+  console.log('ok ' + n + ' - ' + name);
+};
 
 const name = `smoke${Date.now().toString(36)}`;
 const reg = await j(`${AUTH}/register`, {
@@ -119,4 +132,4 @@ assert.equal(rep.status, 200, JSON.stringify(rep.body));
 assert.equal((await j(`${GW}/v1/reports/top-players?game=8-ball&${range}`, {}, tok)).status, 403);
 step('top-players report: staff yes, player forbidden');
 
-console.log(`\nall ${n} checks passed`);
+console.log('\nall ' + n + ' checks passed');
