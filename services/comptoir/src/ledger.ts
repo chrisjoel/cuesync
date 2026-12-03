@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 
 export const YAOUNDE = { lat: 3.8667, lng: 11.5167 };
 
@@ -325,7 +325,7 @@ function nextPow2(n: number): number {
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     const swap = copy[i]!;
     copy[i] = copy[j]!;
     copy[j] = swap;

@@ -19,15 +19,15 @@ jobs:
     env:
       REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/cuesync
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
 
       # 1. Infrastructure (GKE, Cloudflare WAF/DNS ...). A no-op when nothing changed.
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
       - name: Terraform plan, then apply that exact plan
         env:
           TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
@@ -45,11 +45,11 @@ jobs:
           terraform -chdir=infra/terraform/envs/staging apply -input=false tfplan
 
       # 2. Kubernetes services
-      - uses: google-github-actions/get-gke-credentials@v2
+      - uses: google-github-actions/get-gke-credentials@64bc7249bbcf78056bb92f14d3cedc2da193946c # v2
         with:
           cluster_name: cuesync-staging
           location: ${{ vars.GCP_REGION }}
-      - uses: imranismail/setup-kustomize@v2
+      - uses: imranismail/setup-kustomize@2ba527d4d055ab63514ba50a99456fc35684947f # v2
       - name: Point the overlay at the images built for this commit
         working-directory: infra/k8s/overlays/staging
         run: |
@@ -99,9 +99,9 @@ jobs:
           done
 
       # 3. Edge: the Worker (+ Durable Objects) then the static PWA
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with: { version: "10.28.0" }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: "22", cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Build PWA with its staging API origin
@@ -109,7 +109,7 @@ jobs:
           VITE_API_BASE_URL: https://api-staging.cuesync.app
         run: pnpm --filter @cuesync/web build
       - name: Deploy edge-gateway Worker
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -119,7 +119,7 @@ jobs:
         env:
           ORIGIN_SHARED_SECRET: ${{ secrets.ORIGIN_SHARED_SECRET }}
       - name: Deploy PWA to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

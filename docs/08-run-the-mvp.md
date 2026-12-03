@@ -64,7 +64,7 @@ docker compose up --build
 
 Open http://localhost:5173/#autour. Compose starts PostgreSQL, runs the comptoir migrations, then starts the comptoir and web app. State persists in the `postgres-data` volume. This is local-only; its credentials and origin secret are intentionally development defaults.
 
-For Kind on Windows, run `.\scripts\kind-up.ps1`. It builds and loads the Kubernetes service images, applies the local PostgreSQL overlay, waits for migrations and rollouts. In another terminal, port-forward the comptoir and run Vite:
+For Kind on Windows, run `.\scripts\kind-up.ps1`. It creates an ignored local secrets file with a random database password on first run, builds and loads the Kubernetes service images, applies the local PostgreSQL overlay, waits for migrations and rollouts. Keep `infra/k8s/overlays/local/kind-secrets.env` local; the generated password is reused on subsequent runs so the existing local database remains accessible. In another terminal, port-forward the comptoir and run Vite:
 
 ```powershell
 kubectl -n cuesync port-forward svc/comptoir 8790:80

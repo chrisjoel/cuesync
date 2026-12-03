@@ -3,10 +3,36 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-const GW = process.env.GATEWAY ?? 'http://127.0.0.1:8787';
-const AUTH = process.env.AUTH ?? 'http://127.0.0.1:8788';
+function endpointBase(value, name) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${name} must be a valid HTTP(S) base URL`);
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error(`${name} must not contain credentials, a query, or a fragment`);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
+
+const GW = endpointBase(process.env.GATEWAY ?? 'http://127.0.0.1:8787', 'GATEWAY');
+const AUTH = endpointBase(process.env.AUTH ?? 'http://127.0.0.1:8788', 'AUTH');
+
+async function fetchWithoutQueryLeak(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    const target = new URL(url);
+    const code = error?.cause?.code;
+    throw new Error(
+      `Smoke-test request failed for ${target.origin}${target.pathname}${code ? ` (${code})` : ''}`,
+    );
+  }
+}
+
 const j = async (url, init = {}, token) => {
-  const res = await fetch(url, {
+  const res = await fetchWithoutQueryLeak(url, {
     ...init,
     headers: {
       'content-type': 'application/json',

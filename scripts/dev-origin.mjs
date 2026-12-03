@@ -14,18 +14,90 @@ const ROUTES = [
   ['/v1/reports', 8084],
 ];
 
+const HOP_BY_HOP_HEADERS = [
+  'connection',
+  'keep-alive',
+  'proxy-connection',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+];
+
+export function parseRequestTarget(raw) {
+  if (
+    typeof raw !== 'string' ||
+    !raw.startsWith('/') ||
+    raw.startsWith('//') ||
+    raw.includes('#') ||
+    /[\u0000-\u001f\u007f\\]/.test(raw)
+  ) {
+    return null;
+  }
+
+  const rawPath = raw.split('?')[0];
+  for (const segment of rawPath.split('/')) {
+    try {
+      const decoded = decodeURIComponent(segment);
+      if (
+        decoded === '.' ||
+        decoded === '..' ||
+        decoded.includes('/') ||
+        decoded.includes('\\') ||
+        /[\u0000-\u001f\u007f]/.test(decoded)
+      ) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const target = new URL(raw, 'http://127.0.0.1');
+    if (target.origin !== 'http://127.0.0.1') return null;
+    return { pathname: target.pathname, path: `${target.pathname}${target.search}` };
+  } catch {
+    return null;
+  }
+}
+
+function stripHopByHopHeaders(headers) {
+  const filtered = { ...headers };
+  const nominated = String(headers.connection ?? '')
+    .split(',')
+    .map((header) => header.trim().toLowerCase())
+    .filter(Boolean);
+  for (const header of [...HOP_BY_HOP_HEADERS, ...nominated, 'host']) {
+    delete filtered[header];
+  }
+  return filtered;
+}
+
 export function startOrigin(port = 8080) {
   const server = http.createServer((req, res) => {
-    const path = (req.url ?? '/').split('?')[0];
-    const hit = ROUTES.find(([p]) => path === p || path.startsWith(p + '/'));
+    const target = parseRequestTarget(req.url);
+    if (!target) {
+      res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":"invalid_request_target"}');
+      return;
+    }
+    const hit = ROUTES.find(([p]) => target.pathname === p || target.pathname.startsWith(p + '/'));
     if (!hit) {
       res.writeHead(404, { 'content-type': 'application/json' }).end('{"error":"no_route"}');
       return;
     }
     const up = http.request(
-      { host: '127.0.0.1', port: hit[1], path: req.url, method: req.method, headers: req.headers },
+      {
+        host: '127.0.0.1',
+        port: hit[1],
+        path: target.path,
+        method: req.method,
+        headers: stripHopByHopHeaders(req.headers),
+      },
       (r) => {
-        res.writeHead(r.statusCode ?? 502, r.headers);
+        res.writeHead(r.statusCode ?? 502, stripHopByHopHeaders(r.headers));
         r.pipe(res);
       },
     );

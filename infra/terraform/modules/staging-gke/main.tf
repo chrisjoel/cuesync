@@ -17,6 +17,7 @@ resource "google_container_cluster" "this" {
   deletion_protection = true
 
   private_cluster_config {
+    # GitHub-hosted deployment runners need the public control-plane endpoint; use a private runner before enabling it.
     enable_private_nodes = true
   }
 

@@ -25,22 +25,22 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "attribute.repository" = "assertion.repository"
     "attribute.ref"        = "assertion.ref"
   }
-  # Hard condition: tokens from any other repository are rejected, whatever the workflow says.
-  attribute_condition = "assertion.repository == \"${var.github_repository}\""
+  # Staging CI only runs from master; reject other repositories and refs at the provider boundary.
+  attribute_condition = "assertion.repository == \"${var.github_repository}\" && assertion.ref == \"${var.deploy_branch}\""
 
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
   }
 }
 
-# Build SA: may push images. Can be used from any ref of the repo (PR builds need it).
+# Build SA: may push staging images, only from the staging deployment branch.
 resource "google_service_account" "build" {
   project      = var.project_id
   account_id   = "gha-build"
   display_name = "GitHub Actions - build images"
 }
 
-# Deploy SA: may change the cluster. ONLY usable from the deploy branch (master).
+# Deploy SA: may change staging resources. ONLY usable from the deploy branch (master).
 resource "google_service_account" "deploy" {
   project      = var.project_id
   account_id   = "gha-deploy"
@@ -50,7 +50,7 @@ resource "google_service_account" "deploy" {
 resource "google_service_account_iam_member" "build" {
   service_account_id = google_service_account.build.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.ref/${var.deploy_branch}"
 }
 
 resource "google_service_account_iam_member" "deploy" {

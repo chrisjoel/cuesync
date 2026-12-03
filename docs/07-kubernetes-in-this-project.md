@@ -112,7 +112,7 @@ namespace must actually exist and host the controller that fronts the cluster (s
 
 | Overlay | What it changes | Notes |
 |---|---|---|
-| `local` | Images `sync-service:dev`, `ranking-service:dev`, `tournament-service:dev`, and `comptoir-service:dev` (loaded by `kind load`); local PostgreSQL, migration Job and throw-away Secret via `secretGenerator` | Never use the secret or database credentials outside a laptop. The Windows/Unix Kind scripts wait for migrations and rollouts |
+| `local` | Images `sync-service:dev`, `ranking-service:dev`, `tournament-service:dev`, and `comptoir-service:dev` (loaded by `kind load`); local PostgreSQL, migration Job and a Secret generated from an ignored local env file | `kind-up` creates `infra/k8s/overlays/local/kind-secrets.env` with a random database password; keep it local and never reuse it outside Kind. The Windows/Unix scripts wait for migrations and rollouts |
 | `staging` | SHA-tagged images in the staging Artifact Registry; Cloud SQL Auth Proxy sidecar and migration Job | CI creates `cuesync-secrets` and runtime ConfigMap from staging Environment values. `WEB_ORIGIN` is `https://staging.cuesync.app` |
 | `production` | A pre-existing overlay, not used by the current staging-only workflow | Production deployment is explicitly out of scope; do not use it as part of staging setup |
 
@@ -145,3 +145,4 @@ version still works with the new schema.
 6. **No egress NetworkPolicy:** outbound pod traffic is currently allowed.
 7. **Autopilot may raise resource requests** and bill based on the adjusted values; confirm actual minimums and cost before a staging apply.
 8. **No production deployment in the current workflow.** This project setup is staging-only and does not authorize applying Terraform.
+9. **Staging control-plane endpoint:** nodes are private, but the GKE API endpoint remains public so GitHub-hosted runners can deploy. WIF and GKE IAM still authenticate requests; use a self-hosted runner inside the VPC before enabling a private endpoint.

@@ -52,7 +52,10 @@ spec:
             - name: POSTGRES_USER
               value: postgres
             - name: POSTGRES_PASSWORD
-              value: local-dev-only
+              valueFrom:
+                secretKeyRef:
+                  name: cuesync-secrets
+                  key: COMPTOIR_DATABASE_PASSWORD
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           resources:

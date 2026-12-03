@@ -3,6 +3,7 @@
 
 import csv
 import sys
+from pathlib import Path
 
 
 def main() -> int:
@@ -13,7 +14,16 @@ def main() -> int:
     if limit < 0 or limit > 100:
         print("MAX_ERROR_PERCENT must be between 0 and 100", file=sys.stderr)
         return 2
-    with open(path, newline="") as handle:
+    perf_dir = Path(__file__).resolve().parent
+    try:
+        result_path = Path(path).resolve(strict=True)
+        result_path.relative_to(perf_dir)
+        if not result_path.is_file():
+            raise ValueError
+    except (OSError, ValueError):
+        print("JMeter result must be an existing file inside perf/", file=sys.stderr)
+        return 2
+    with result_path.open(newline="") as handle:
         rows = list(csv.DictReader(handle))
     if not rows or "success" not in rows[0]:
         print("JMeter result has no samples or no success column", file=sys.stderr)
