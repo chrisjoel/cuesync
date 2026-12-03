@@ -41,6 +41,10 @@ resource "google_sql_database_instance" "primary" {
     tier              = var.tier
     availability_type = var.high_availability ? "REGIONAL" : "ZONAL"
     disk_autoresize   = true
+    database_flags {
+      name  = "log_connections"
+      value = "on"
+    }
     ip_configuration {
       ipv4_enabled    = false
       private_network = var.network_self_link

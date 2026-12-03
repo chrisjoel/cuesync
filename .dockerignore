@@ -14,6 +14,12 @@ infra/db/*
 *.md
 **/.dev.vars
 **/.env*
+**/kind-secrets.env
+**/*.pem
+**/*.key
+**/credentials*.json
+**/*service-account*.json
+**/.npmrc
 **/.dev-data
 **/.wrangler
 **/.terraform

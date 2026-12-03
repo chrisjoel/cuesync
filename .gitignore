@@ -13,4 +13,5 @@ tfplan
 .env.*
 !.env.example
 .dev-data/
+infra/k8s/overlays/local/kind-secrets.env
 observability/logs/*.log

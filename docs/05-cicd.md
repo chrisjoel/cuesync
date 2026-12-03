@@ -9,6 +9,7 @@ the one-time setup the pipeline needs, and how to roll back.
 
 Files: [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) (the orchestrator) and
 [`.github/workflows/_deploy-env.yml`](../.github/workflows/_deploy-env.yml) (a *reusable workflow* that deploys one environment).
+Third-party GitHub Actions are pinned to full commit SHAs; the adjacent version comments are for review only. Update pins deliberately and verify them against the intended release.
 
 > **Honest status:** GitHub Actions, GCP and Cloudflare wiring has not been exercised end to end. The staging project,
 > state bucket, Pages project/domain, variables and secrets must be provisioned first. Terraform apply remains a separate
@@ -92,7 +93,7 @@ Static analysis server. The line `if: ${{ vars.SONAR_HOST_URL != '' }}` means: *
 Runs only on a **confirmed manual dispatch from `master`**, in the GitHub `staging` Environment. A pull request or ordinary push never receives registry credentials, so it cannot push images or access the staging project. The preview job does not wait on this job.
 Matrix over `sync-service`, `ranking-service`, `tournament-service`, and `comptoir`:
 1. `google-github-actions/auth` exchanges the GitHub OIDC token for temporary Google credentials (WIF).
-2. `docker/build-push-action` builds from the **repo root** (the build needs `packages/` too) and pushes to **Artifact Registry** tagged with the **commit SHA** (`:${{ github.sha }}`).
+2. `docker/build-push-action` builds from the **repo root**; each Dockerfile explicitly copies only its required workspace manifests and runtime source. Images are pushed to **Artifact Registry** tagged with the **commit SHA** (`:${{ github.sha }}`).
 3. Trivy scans the *pushed image* for CRITICAL vulnerabilities.
 
 > **Why tag with the SHA, never `latest`?** A SHA identifies one exact build forever. "What is running in staging?" has a precise

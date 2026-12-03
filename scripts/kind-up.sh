@@ -7,6 +7,25 @@ cd "$(dirname "$0")/.."
 command -v docker  >/dev/null || { echo "docker is required";  exit 1; }
 command -v kind    >/dev/null || { echo "kind is required (https://kind.sigs.k8s.io)"; exit 1; }
 command -v kubectl >/dev/null || { echo "kubectl is required"; exit 1; }
+command -v node    >/dev/null || { echo "node is required to generate local credentials"; exit 1; }
+
+secret_file=infra/k8s/overlays/local/kind-secrets.env
+mkdir -p "$(dirname "$secret_file")"
+if [[ ! -f "$secret_file" ]]; then
+  umask 077
+  db_password="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+  printf '%s\n' \
+    'ORIGIN_SHARED_SECRET=local-dev-secret' \
+    'COMPTOIR_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable' \
+    "COMPTOIR_DATABASE_PASSWORD=$db_password" \
+    'MIGRATIONS_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable' \
+    "MIGRATIONS_DATABASE_PASSWORD=$db_password" > "$secret_file"
+  chmod 600 "$secret_file"
+fi
+grep -Eq '^COMPTOIR_DATABASE_PASSWORD=[0-9a-f]{64}$' "$secret_file" || {
+  echo "Local Kind secret file is invalid: $secret_file"
+  exit 1
+}
 
 kind get clusters | grep -qx cuesync || kind create cluster --config infra/k8s/local/kind-config.yaml
 

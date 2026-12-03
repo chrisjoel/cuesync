@@ -2,10 +2,28 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-foreach ($tool in @('docker', 'kind', 'kubectl')) {
+foreach ($tool in @('docker', 'kind', 'kubectl', 'node')) {
   if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
     throw "$tool is required. Install it and retry."
   }
+}
+
+$secretFile = Join-Path $root 'infra\k8s\overlays\local\kind-secrets.env'
+if (-not (Test-Path $secretFile)) {
+  $dbPassword = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+  if ($LASTEXITCODE -ne 0 -or $dbPassword -notmatch '^[0-9a-f]{64}$') {
+    throw 'Could not generate the local Kind database password.'
+  }
+  @(
+    'ORIGIN_SHARED_SECRET=local-dev-secret'
+    'COMPTOIR_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable'
+    "COMPTOIR_DATABASE_PASSWORD=$dbPassword"
+    'MIGRATIONS_DATABASE_URL=postgres://postgres@postgres:5432/cuesync?sslmode=disable'
+    "MIGRATIONS_DATABASE_PASSWORD=$dbPassword"
+  ) | Set-Content -Path $secretFile -Encoding Ascii
+}
+if (-not (Select-String -Path $secretFile -Pattern '^COMPTOIR_DATABASE_PASSWORD=[0-9a-f]{64}$' -Quiet)) {
+  throw "Local Kind secret file is invalid: $secretFile"
 }
 
 $clusters = kind get clusters
