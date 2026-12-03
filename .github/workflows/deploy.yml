@@ -90,7 +90,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: node --test scripts/dev-origin.test.mjs
       - run: pnpm turbo run test
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version-file: services/ranking-service/go.mod }
       - run: go vet ./... && go test ./... -race -coverprofile=coverage.out
         working-directory: services/ranking-service
